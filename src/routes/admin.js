@@ -8,7 +8,7 @@ import path from "path";
 
 const router = Router();
 
-// 1. Listar todos os alunos
+// 1. Listar todos os alunos (inclui indicador se possui vídeos em LIBRAS)
 router.get("/alunos", async (req, res, next) => {
   try {
     const { data: alunos, error: errA } = await supabase
@@ -20,20 +20,34 @@ router.get("/alunos", async (req, res, next) => {
 
     const { data: formularios, error: errF } = await supabase
       .from("formularios")
-      .select("aluno_id, turma, segmento, id")
+      .select("aluno_id, turma, segmento, id, status")
       .order("id", { ascending: false });
 
     if (errF) throw errF;
 
+    const { data: videosLibras } = await supabase
+      .from("mensagens_chat")
+      .select("formulario_id")
+      .eq("remetente", "video_libras");
+
+    const contagemLibrasPorForm = {};
+    (videosLibras || []).forEach(v => {
+      contagemLibrasPorForm[v.formulario_id] = (contagemLibrasPorForm[v.formulario_id] || 0) + 1;
+    });
+
     const alunosFormatados = alunos.map(aluno => {
       const formDoAluno = formularios.find(f => f.aluno_id === aluno.id);
+      const qtdVideos = formDoAluno ? (contagemLibrasPorForm[formDoAluno.id] || 0) : 0;
       return {
         id: aluno.id,
         nome_completo: aluno.nome_completo,
         cpf: aluno.cpf,
         acesso_bloqueado: aluno.acesso_bloqueado,
         turma: formDoAluno ? formDoAluno.turma : "Sem turma",
-        segmento: formDoAluno ? formDoAluno.segmento : "Não informado"
+        segmento: formDoAluno ? formDoAluno.segmento : "Não informado",
+        status_formulario: formDoAluno ? formDoAluno.status : "em_andamento",
+        tem_libras: qtdVideos > 0,
+        qtd_videos_libras: qtdVideos
       };
     });
 
@@ -84,61 +98,115 @@ router.get("/alunos/:id/relatorio", async (req, res, next) => {
     const matriz = isMedio ? MATRIZ_MEDIO : MATRIZ_FUNDAMENTAL;
 
     const mensagensFiltradas = (mensagens || []).filter(
-      m => m.remetente !== "auditoria_camera" && m.remetente !== "sistema_auditoria"
+      m => m.remetente !== "auditoria_camera" &&
+           m.remetente !== "sistema_auditoria" &&
+           m.remetente !== "video_libras"
     );
 
     res.json({ ok: true, mensagens: mensagensFiltradas, formulario: form, matriz: matriz });
   } catch (e) { next(e); }
 });
 
-// 3.1 Buscar capturas de autenticidade (câmera autorizada pelo aluno)
-router.get("/alunos/:id/auditoria", async (req, res, next) => {
+// 3.1 Listar vídeos gravados em LIBRAS pelo estudante + traduções do intérprete
+router.get("/alunos/:id/videos-libras", async (req, res, next) => {
   try {
     const { id } = req.params;
     const { data: form, error: errF } = await supabase
       .from("formularios")
-      .select("id")
+      .select("*")
       .eq("aluno_id", id)
       .order("id", { ascending: false })
       .limit(1)
       .maybeSingle();
 
     if (errF) throw errF;
-    if (!form) return res.json({ ok: true, capturas: [] });
+    if (!form) return res.json({ ok: true, videos: [] });
 
     const { data: registros, error: errM } = await supabase
       .from("mensagens_chat")
       .select("*")
       .eq("formulario_id", form.id)
-      .in("remetente", ["auditoria_camera", "sistema_auditoria"])
+      .eq("remetente", "video_libras")
       .order("id");
 
     if (errM) throw errM;
 
-    const capturas = (registros || []).map(r => {
-      if (r.remetente === "sistema_auditoria") {
-        return { id: r.id, aba: r.aba, tipo: "aviso", detalhe: r.texto };
-      }
+    const videos = (registros || []).map(r => {
       try {
         const parsed = JSON.parse(r.texto);
         return {
           id: r.id,
-          aba: r.aba,
-          tipo: "foto",
-          motivo: parsed.motivo,
-          data_hora: parsed.data_hora,
-          imagem: parsed.imagem
+          aba: Number(r.aba) || 1,
+          duracao_segundos: parsed.duracao_segundos || 0,
+          data_hora: parsed.data_hora || null,
+          video: parsed.video || null,
+          traducao_interprete: parsed.traducao_interprete || "",
+          nome_interprete: parsed.nome_interprete || "",
+          data_traducao: parsed.data_traducao || null
         };
       } catch (e) {
         return null;
       }
     }).filter(Boolean);
 
-    res.json({ ok: true, capturas });
+    res.json({ ok: true, videos, formulario_id: form.id });
   } catch (e) { next(e); }
 });
 
-// 4. Gerar PDF (Capa + Validação Interdisciplinar + Relatos + Checkboxes + Snapshots de Autenticidade)
+// 3.2 Salvar tradução / transcrição oficial do Intérprete de LIBRAS
+router.post("/alunos/:id/videos-libras/:mensagemId/traducao", async (req, res, next) => {
+  try {
+    const { mensagemId } = req.params;
+    const { traducao_interprete, nome_interprete } = req.body;
+
+    if (!traducao_interprete || !traducao_interprete.trim()) {
+      return res.status(400).json({ ok: false, mensagem: "Informe o texto da tradução em Português." });
+    }
+
+    const { data: registro, error: errGet } = await supabase
+      .from("mensagens_chat")
+      .select("*")
+      .eq("id", mensagemId)
+      .eq("remetente", "video_libras")
+      .single();
+
+    if (errGet || !registro) {
+      return res.status(404).json({ ok: false, mensagem: "Vídeo em LIBRAS não encontrado." });
+    }
+
+    const parsed = JSON.parse(registro.texto);
+    parsed.traducao_interprete = traducao_interprete.trim();
+    parsed.nome_interprete = (nome_interprete || "Intérprete de LIBRAS - SESI").trim();
+    parsed.data_traducao = new Date().toISOString();
+
+    const { error: errUpd } = await supabase
+      .from("mensagens_chat")
+      .update({ texto: JSON.stringify(parsed) })
+      .eq("id", mensagemId);
+
+    if (errUpd) throw errUpd;
+
+    // Atualiza também a validação final caso já exista, para incorporar a tradução nas habilidades
+    try {
+      const { data: valExistente } = await supabase
+        .from("mensagens_chat")
+        .select("id")
+        .eq("formulario_id", registro.formulario_id)
+        .eq("remetente", "validacao_final")
+        .maybeSingle();
+
+      if (valExistente) {
+        await executarValidacaoInterdisciplinar(registro.formulario_id);
+      }
+    } catch (e) {
+      console.warn("Aviso ao atualizar validação interdisciplinar após tradução Libras:", e.message);
+    }
+
+    res.json({ ok: true, mensagem: "Tradução registrada com sucesso!" });
+  } catch (e) { next(e); }
+});
+
+// 4. Gerar PDF (Capa + Validação Interdisciplinar Final + Relatos + Traduções LIBRAS + Checkboxes)
 router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -294,12 +362,25 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
     doc.moveDown();
 
     const formulariosAgrupados = {};
+    const videosLibrasPorAba = {};
+
     (mensagens || []).forEach(msg => {
+      if (msg.remetente === "video_libras") {
+        try {
+          const parsed = JSON.parse(msg.texto);
+          const abaNum = Number(msg.aba) || 1;
+          if (!videosLibrasPorAba[abaNum]) videosLibrasPorAba[abaNum] = [];
+          videosLibrasPorAba[abaNum].push(parsed);
+        } catch (e) {}
+        return;
+      }
+
       if (
         msg.remetente === "validacao_final" ||
         msg.remetente === "auditoria_camera" ||
         msg.remetente === "sistema_auditoria"
       ) return;
+
       if (!formulariosAgrupados[msg.aba]) formulariosAgrupados[msg.aba] = [];
       formulariosAgrupados[msg.aba].push(msg);
     });
@@ -344,6 +425,9 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
         doc.moveDown(0.5);
 
         let ultimaPerguntaIA = "";
+        let indiceVideoAba = 0;
+        const listaVideosAba = videosLibrasPorAba[i] || [];
+
         formulariosAgrupados[i].forEach(msg => {
           const textoLimpo = msg.texto.replace(/\[MATRIZ:.*?\]|\[FIM_FORMULARIO\]|\[FIM_BLOCO\]/g, "").trim();
           if (msg.remetente === 'ia') {
@@ -352,7 +436,25 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
             if (ultimaPerguntaIA) {
               doc.fontSize(10).fillColor('#0057b8').text(`Tutor IA: ${ultimaPerguntaIA}`);
             }
-            doc.fontSize(10).fillColor('black').text(`Aluno: ${textoLimpo}`);
+
+            if (textoLimpo.startsWith("[Vídeo em LIBRAS enviado pelo estudante")) {
+              const videoInfo = listaVideosAba[indiceVideoAba] || null;
+              indiceVideoAba++;
+
+              if (videoInfo && videoInfo.traducao_interprete) {
+                doc.fontSize(10).fillColor('black').text(
+                  `Aluno (Resposta em LIBRAS — Tradução por ${videoInfo.nome_interprete || "Intérprete"}): ${videoInfo.traducao_interprete}`
+                );
+              } else {
+                doc.fontSize(10).fillColor('#555').text(
+                  `Aluno: ${textoLimpo} (Aguardando tradução escrita do Intérprete de LIBRAS no painel)`
+                );
+                doc.fillColor('black');
+              }
+            } else {
+              doc.fontSize(10).fillColor('black').text(`Aluno: ${textoLimpo}`);
+            }
+
             doc.moveDown(0.5);
             ultimaPerguntaIA = "";
           }
@@ -412,133 +514,6 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
           doc.moveDown();
         }
       }
-    }
-
-    // --- ÚLTIMA SEÇÃO: REGISTRO DE AUTENTICIDADE (SNAPSHOTS POR FORMULÁRIO) ---
-    const registrosCamera = (mensagens || []).filter(
-      m => m.remetente === "auditoria_camera" || m.remetente === "sistema_auditoria"
-    );
-
-    doc.addPage();
-    doc.fontSize(12).fillColor('#0057b8').text('Registro de Autenticidade e Identificação do Estudante (LGPD)', { underline: true });
-    doc.moveDown(0.4);
-    doc.fillColor('black').fontSize(9.5);
-    doc.text(`Estudante Identificado: ${aluno.nome_completo} | CPF: ${aluno.cpf}`);
-    doc.text(`Turma: ${form.turma || "Não informada"} | Etapa: ${form.segmento}`);
-    doc.moveDown(0.8);
-
-    const fotosValidas = [];
-    let avisoRecusa = null;
-
-    registrosCamera.forEach(reg => {
-      if (reg.remetente === "sistema_auditoria") {
-        avisoRecusa = reg.texto;
-        return;
-      }
-      try {
-        const parsed = JSON.parse(reg.texto);
-        if (parsed && parsed.imagem) {
-          fotosValidas.push({
-            aba: Number(reg.aba) || 1,
-            motivo: parsed.motivo || "inicio_formulario",
-            data_hora: parsed.data_hora || null,
-            imagem: parsed.imagem
-          });
-        }
-      } catch (e) {}
-    });
-
-    if (fotosValidas.length > 0) {
-      doc.fontSize(9).fillColor('#475569').text(
-        'Capturas fotográficas autorizadas pelo estudante a cada início/mudança de formulário para comprovação de autoria:'
-      );
-      doc.moveDown(1);
-
-      const larguraCard = 235;
-      const alturaImagem = 155;
-      const alturaCardTotal = 215;
-      const margemEsquerda = 50;
-      const espacoColunas = 25;
-
-      let coluna = 0;
-      let yLinhaAtual = doc.y;
-
-      fotosValidas.forEach((foto) => {
-        // Quebra de página caso não caiba a próxima linha de cards
-        if (yLinhaAtual + alturaCardTotal > doc.page.height - 60) {
-          doc.addPage();
-          yLinhaAtual = 50;
-          coluna = 0;
-        }
-
-        const xCard = margemEsquerda + coluna * (larguraCard + espacoColunas);
-
-        // Moldura discreta do card
-        doc.rect(xCard, yLinhaAtual, larguraCard, alturaCardTotal)
-          .lineWidth(0.7)
-          .strokeColor('#cbd5e1')
-          .stroke();
-
-        // Converte DataURL Base64 para Buffer JPEG e desenha no PDF
-        try {
-          const base64Limpo = foto.imagem.replace(/^data:image\/\w+;base64,/, "");
-          const imgBuffer = Buffer.from(base64Limpo, "base64");
-          doc.image(imgBuffer, xCard + 10, yLinhaAtual + 8, {
-            fit: [larguraCard - 20, alturaImagem],
-            align: 'center',
-            valign: 'center'
-          });
-        } catch (errImg) {
-          doc.fontSize(8.5).fillColor('#c0392b').text(
-            '[Imagem indisponível]',
-            xCard + 10,
-            yLinhaAtual + 70,
-            { width: larguraCard - 20, align: 'center' }
-          );
-        }
-
-        // Legenda identificando o formulário, aluno e horário
-        const tituloForm = titulosFormularios[foto.aba] || `Formulário ${foto.aba}`;
-        const dataFormatada = foto.data_hora
-          ? new Date(foto.data_hora).toLocaleString('pt-BR', { timeZone: 'America/Recife' })
-          : "Horário não registrado";
-
-        const yTexto = yLinhaAtual + alturaImagem + 14;
-        doc.fontSize(8.5).fillColor('#0057b8').text(
-          tituloForm,
-          xCard + 10,
-          yTexto,
-          { width: larguraCard - 20, ellipsis: true }
-        );
-        doc.fontSize(8).fillColor('black').text(
-          `Aluno: ${aluno.nome_completo}`,
-          xCard + 10,
-          yTexto + 12,
-          { width: larguraCard - 20, ellipsis: true }
-        );
-        doc.fontSize(7.5).fillColor('#555').text(
-          `Registro: ${dataFormatada}`,
-          xCard + 10,
-          yTexto + 23,
-          { width: larguraCard - 20, ellipsis: true }
-        );
-
-        coluna++;
-        if (coluna >= 2) {
-          coluna = 0;
-          yLinhaAtual += alturaCardTotal + 16;
-        }
-      });
-
-      // Atualiza cursor Y ao final da grade
-      doc.y = coluna === 0 ? yLinhaAtual : yLinhaAtual + alturaCardTotal + 16;
-    } else {
-      doc.fontSize(10).fillColor('#555').text(
-        avisoRecusa
-          ? `Registro do sistema: ${avisoRecusa}`
-          : 'Nenhuma captura fotográfica de câmera foi registrada durante esta sessão (câmera não autorizada ou dispositivo sem câmera).'
-      );
-      doc.fillColor('black');
     }
 
     doc.end();
