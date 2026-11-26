@@ -629,6 +629,27 @@ DH2 - Diferenciar as formas de degradação ambiental existentes no campo, visan
 `;
 
 // ==========================================
+// ROTEIRO PADRÃO DO FORMULÁRIO 4 (FUNDAMENTAL E MÉDIO - IPSIS LITTERIS)
+// ==========================================
+const ROTEIRO_FORMULARIO_4_OFICIAL = `
+**ROTEIRO OFICIAL DO FORMULÁRIO 4: PRINCIPAIS ATIVIDADES PROFISSIONAIS (SEGUIR IPSIS LITTERIS)**
+Faça UMA pergunta por vez, exatamente com o texto literal abaixo (sem alterar ou resumir o enunciado):
+1. "Tem experiência profissional (registrada ou não em Carteira de Trabalho)?"
+   - Se o aluno responder **NÃO**: responda apenas "Formulário 4 concluído. Vamos seguir para o Formulário 5. [FIM_FORMULARIO]" e encerre imediatamente este formulário (NÃO faça as perguntas seguintes).
+   - Se o aluno responder **SIM**: inicie o ciclo de perguntas literais abaixo para a Experiência Profissional:
+2. "Experiência – Data de Entrada / Data de Saída"
+3. "Profissão"
+4. "Empresa (Local)"
+5. "Atividades realizadas"
+6. "Motivos de Satisfação"
+7. "Motivos de Insatisfação"
+8. "O que aprendeu lá e conserva até hoje"
+9. "Quer informar mais algum registro de experiência Profissional?"
+   - Se o aluno responder **SIM**: repita exatamente as perguntas de 2 a 8 para a próxima experiência profissional, e ao final pergunte novamente o item 9.
+   - Se o aluno responder **NÃO**: responda apenas "Formulário 4 concluído. Vamos seguir para o Formulário 5. [FIM_FORMULARIO]".
+`;
+
+// ==========================================
 // ROTEIROS DOS FORMULÁRIOS - ENSINO FUNDAMENTAL II (ANOS FINAIS)
 // ==========================================
 
@@ -636,8 +657,8 @@ function getRoteiroFundamental(aba) {
   switch (Number(aba)) {
     case 1:
       return `
-      **ROTEIRO DO FORMULÁRIO 1 (FUNDAMENTAL): HISTÓRIA DE VIDA**
-      Faça UMA pergunta por vez:
+      **ROTEIRO DO FORMULÁRIO 1 (FUNDAMENTAL): HISTÓRIA DA MINHA VIDA**
+      Faça UMA pergunta por vez, IPSIS LITTERIS:
       1. "De onde venho / Como fui...?" 
       2. "Quem sou / Como sou...?" 
       3. "Estou aqui porque / O que eu espero...?" 
@@ -647,8 +668,8 @@ function getRoteiroFundamental(aba) {
       `;
     case 2:
       return `
-      **ROTEIRO DO FORMULÁRIO 2 (FUNDAMENTAL): TEMPO LIVRE**
-      Faça UMA pergunta por vez:
+      **ROTEIRO DO FORMULÁRIO 2 (FUNDAMENTAL): OCUPAÇÕES NO TEMPO LIVRE**
+      Faça UMA pergunta por vez, IPSIS LITTERIS:
       1. "O que eu mais gosto de fazer?"
       2. "O que não gosto de fazer?"
       3. "Se eu tivesse mais tempo, me dedicaria a...?"
@@ -656,8 +677,8 @@ function getRoteiroFundamental(aba) {
       `;
     case 3:
       return `
-      **ROTEIRO DO FORMULÁRIO 3 (FUNDAMENTAL): ATIVIDADES SOCIAIS**
-      Faça UMA pergunta por vez:
+      **ROTEIRO DO FORMULÁRIO 3 (FUNDAMENTAL): MINHAS ATIVIDADES SOCIAIS**
+      Faça UMA pergunta por vez, IPSIS LITTERIS:
       1. "Você participa de alguma associação? (Desportiva, Cultural, Religiosa, Filantrópica, Profissional, Recreativa)"
       2. "O que aprendi e conservo até hoje?"
       3. "Exerço alguma atividade filantrópica?"
@@ -677,118 +698,95 @@ function getRoteiroFundamental(aba) {
       17. "Trabalho em equipe cooperativamente?"
       `;
     case 4:
-      return `
-      **ROTEIRO DO FORMULÁRIO 4 (FUNDAMENTAL): EXPERIÊNCIA PROFISSIONAL**
-      1. Primeiro, pergunte: "Você tem experiência profissional?"
-      2. Se a resposta for "NÃO", informe que este formulário foi concluído e aguarde a confirmação do aluno para avançar ao próximo formulário.
-      3. Se a resposta for "SIM", pergunte sobre a primeira experiência: Data de Admissão/Demissão, Profissão, Empresa, Atividades, Motivos de Satisfação, Motivos de Insatisfação, O que aprendeu.
-      `;
+      return ROTEIRO_FORMULARIO_4_OFICIAL;
     case 5:
       return `
-      **ROTEIRO DO FORMULÁRIO 5 (FUNDAMENTAL): LINGUAGENS (5 COMPETÊNCIAS — H1 a H13)**
-      Faça UMA pergunta por vez:
-      **C1 (Variedades linguísticas e manifestações culturais/artísticas — H1, H2):**
-      1. "Você já percebeu diferenças no jeito de falar das pessoas de outras regiões ou idades e como você lida com isso no dia a dia?"
-      2. "Você já observou ou participou de diferentes expressões culturais e artísticas da sua comunidade (música, dança, artesanato, grafite) e como elas se relacionam com o trabalho ou a história local?"
-      **C2 (Recursos não verbais/multimodais, projetos coletivos e argumentação — H3, H4, H5):**
-      3. "Você já precisou interpretar informações em gráficos, esquemas, placas ou diferentes gêneros textuais do dia a dia?"
-      4. "Você já participou de ações ou projetos coletivos usando a fala, o corpo ou a arte para se comunicar e interagir com outras pessoas?"
-      5. "Você já precisou escrever ou organizar um texto (bilhete, e-mail, relato, reclamação) usando palavras de ligação para defender uma ideia com clareza?"
-      **C3 (Língua Estrangeira, gêneros textuais, literatura e mundo do trabalho — H6, H7, H8, H9):**
-      6. "Você já teve contato com palavras ou expressões em Língua Estrangeira (como inglês ou espanhol) no trabalho, em manuais, aplicativos ou produtos?"
-      7. "Você já comparou diferentes tipos de textos (notícias, receitas, manuais, mensagens) observando como cada um organiza as informações e para que serve?"
-      8. "Você já leu histórias, poemas, letras de música ou viu obras artísticas de outras épocas ou lugares refletindo sobre o que elas dizem sobre a sociedade?"
-      9. "Você já precisou falar ou escrever de forma mais formal para resolver alguma situação no trabalho ou em instituições?"
-      **C4 (Vocabulário do trabalho, inclusão digital e sentidos implícitos — H10, H11):**
-      10. "Você já precisou identificar palavras-chave em avisos, instruções ou termos técnicos para resolver um problema no convívio social ou no trabalho?"
-      11. "Você já percebeu mensagens subentendidas, ironias ou duplos sentidos em conversas, propagandas ou textos?"
-      **C5 (Crítica aos padrões da mídia e releitura cultural — H12, H13):**
-      12. "Você já refletiu criticamente sobre padrões de beleza, saúde ou comportamento divulgados na TV e nas redes sociais?"
-      13. "Você já fez alguma releitura ou criou algo (texto, desenho, vídeo, apresentação) para expressar sua visão sobre um acontecimento ou obra?"
+      **ROTEIRO DO FORMULÁRIO 5 (FUNDAMENTAL): LINGUAGENS, CÓDIGOS E SUAS TECNOLOGIAS (H1 a H13)**
+      Faça UMA pergunta por vez, IPSIS LITTERIS (sem alterar o enunciado):
+      1. "Sou capaz de produzir um texto organizado sobre minha vida pessoal e profissional, reconhecendo e respeitando as diversas formas de utilização da linguagem (sotaques, gírias, jargões...)?"
+      2. "Sou capaz de analisar como a arte e a cultura podem ser representadas por meio de expressões, movimentos, sons, linguagens, pinturas, música, etc.?"
+      3. "Sou capaz de reconhecer os recursos não verbais e multimodais de uma produção textual/visual, explicando sua intenção (imagens, gestos, vídeos e outros elementos além do texto)?"
+      4. "Sou capaz de utilizar determinada linguagem para um projeto coletivo (aula de futebol, de desenho, de arte, teatro...) pensando na realidade em que vivo?"
+      5. "Sou capaz de compreender como um escritor utiliza as palavras e como elas se relacionam com o meu dia a dia?"
+      6. "Sou capaz de reconhecer diferentes manifestações que representam a cultura de um povo a partir deum texto de uma outra língua?"
+      7. "Sou capaz de produzir textos em Língua Estrangeira, considerando o destino da mensagem, comparando com a Língua Portuguesa?"
+      8. "Sou capaz de relacionar uma obra (livro, quadro) com a época (o tempo) em que foi produzida, falando sobre movimentos (literário/artístico) e sua intenção?"
+      9. "Sou capaz de associar os recursos que utilizo na minha produção textual com o meu trabalho e as Tecnologias da Informação e da Comunicação (TICs), ou seja, aquilo que escrevo com as ferramentas tecnológicas?"
+      10. "Sou capaz de identificar a composição (estrutura, linguagem...) dos textos (relatório, e-mail, planilha...) e as ideias principais que o caracterizam no mundo do trabalho?"
+      11. "Sou capaz de diferenciar um texto denotativo (sentido real) de um texto conotativo (sentido figurado, imaginário), identificando seu sentido e seus artifícios linguísticos?"
+      12. "Sou capaz de reconhecer as informações no campo da arte (o que está sendo transmitido com uma imagem, por exemplo), estabelecendo relação entre a proposta do autor, o cotidiano e as novas tecnologias?"
+      13. "Sou capaz de produzir uma forma de arte que tem a ver com a minha realidade e manifestações culturais (a cultura do lugar onde vivo) nos dias atuais?"
       `;
     case 6:
       return `
-      **ROTEIRO DO FORMULÁRIO 6 (FUNDAMENTAL): MATEMÁTICA (4 COMPETÊNCIAS — H1 a H17)**
-      Faça UMA pergunta por vez:
-      **C1 (Números reais, sistema decimal/monetário, operações e estimativas — H1, H2, H3, H4, H5):**
-      1. "Você já precisou lidar com diferentes tipos de números no dia a dia (troco, temperaturas negativas, medidas quebradas, parcelas)?"
-      2. "Você já usou o sistema monetário brasileiro para conferir contas, notas fiscais ou organizar pagamentos?"
-      3. "Você já precisou fazer cálculos de adição, subtração, multiplicação, divisão ou porcentagem com valores inteiros no cotidiano ou no trabalho?"
-      4. "Você já precisou calcular descontos, acréscimos, frações ou números decimais em compras, receitas ou serviços?"
-      5. "Você costuma fazer contas de cabeça ou estimativas para conferir se o valor de uma compra ou orçamento faz sentido?"
-      **C2 (Padrões, linguagem algébrica, proporcionalidade e equações — H6, H7, H8, H9, H10):**
-      6. "Você já identificou padrões ou sequências numéricas no dia a dia (como datas de eventos, parcelas, escalas de turno)?"
-      7. "Você já usou fórmulas simples ou regras de cálculo (como calcular o valor total multiplicando a quantidade pelo preço unitário)?"
-      8. "Você já precisou agrupar ou somar quantidades diferentes separadamente (por exemplo, contar materiais ou peças por tipo)?"
-      9. "Você já resolveu situações de proporcionalidade direta ou inversa (como dobrar uma receita, diluir produtos ou calcular tempo de viagem conforme a velocidade)?"
-      10. "Você já precisou descobrir um valor desconhecido em uma conta do dia a dia (por exemplo, quanto falta para completar um orçamento ou dividir custos)?"
-      **C3 (Medições, unidades de medida, geometria plana/espacial, triângulos e corpos redondos — H11, H12, H13, H14, H15):**
-      11. "Você já usou instrumentos de medida (trena, régua, balança, copo medidor) e percebeu a importância da precisão ou margem de erro?"
-      12. "Você já precisou converter unidades de medida (metros para centímetros, quilos para gramas, litros para mililitros, horas para minutos)?"
-      13. "Você já calculou perímetro, área (m²) ou volume (m³) de espaços, terrenos, caixas ou materiais?"
-      14. "Você já usou medidas de triângulos ou inclinações (como esquadro na construção ou cálculos de altura/distância) no cotidiano ou trabalho?"
-      15. "Você já precisou calcular medidas de objetos redondos ou cilíndricos (como rodas, tubos, latas, caixas d'água)?"
-      **C4 (Análise crítica de estatísticas, tabelas e gráficos — H16, H17):**
-      16. "Você já leu gráficos ou pesquisas em jornais, TV ou internet e questionou se os dados apresentados faziam sentido?"
-      17. "Você já montou ou organizou tabelas, listas de gastos ou gráficos para controlar informações do seu dia a dia ou trabalho?"
+      **ROTEIRO DO FORMULÁRIO 6 (FUNDAMENTAL): MATEMÁTICA E SUAS TECNOLOGIAS (H1 a H17)**
+      Faça UMA pergunta por vez, IPSIS LITTERIS (sem alterar o enunciado):
+      1. "Sou capaz de compreender que 50% e 1/2 assumem papéis diferentes em cada lugar ou situação e dependem da forma que se apresentam?"
+      2. "Sou capaz de determinar o valor do meu salário em um determinado mês em que trabalhei um total de 12h e 30 min extras?"
+      3. "Sou capaz de calcular quanto uma pessoa irá receber de troco ao realizar uma compra com 4notas de RS 50,00 e comprando 13 unidades de um produto que custa R$ 12,00 cada um?"
+      4. "Sou capaz de resolver situações como: calcular quanto será gasto com farinha para fazer bolos sabendo que a quantidade utilizada por bolo é de 2 1/2 (Apresentar na forma de fração mista: 2 inteiros e um meio) de farinha e que o preço sofreu aumento de 10%?"
+      5. "Sou capaz de determinar o valor final de duas listas de compras, feitas em supermercados diferentes, e comparar em qual dos supermercados é mais vantajoso financeiramente?"
+      6. "Sou capaz der e conhecer o dia da semana que um evento acontecerá se está agendado para daqui a 67 dias?"
+      7. "Sou capaz de observar padrões envolvendo fenômenos periódicos da natureza, como por exemplo o dia de aproximadamente 24 horas, o mês de aproximadamente 30 dias e etc?"
+      8. "Sou capaz de representar, por meio da incógnita "x", o valor do salário no fim do mês, sabendo que é composto por uma parte fixa e uma comissão sobre o total da venda?"
+      9. "Sou capaz de comparar o tempo de duração que os funcionários de uma fábrica levam para produzir peças de roupa se triplicar o número de funcionários ou se duplicar a quantidade de peças?"
+      10. "Sou capaz de empregar a linguagem algébrica para determinar o valor de um determinado produto que se encontra à venda em pacotes, em comparação ao seu valor vendido por unidade?"
+      11. "Sou capaz de realizar medições em um cômodo para verificar se determinado móvel se encaixa em um ambiente?"
+      12. "Sou capaz de calcular quantos copos de 200 ml de leite são necessários em uma receita que demanda 2l de leite?"
+      13. "Sou capaz de avaliar as diferentes formas geométricas, a partir de suas medidas, para escolher o melhor modelo de embalagem ou rótulo de um produto?"
+      14. "Sou capaz de explicar como realizamos o cálculo do comprimento de uma rampa de acessibilidade a partir das relações geométricas e métricas do triângulo retângulo?"
+      15. "Sou capaz de identificar as características existentes numa bola, num CD, numa lata de lixo, num cone de trânsito e numa aliança?"
+      16. "Sou capaz de interpretar dados apresentados em tabelas, gráficos ou infográficos exibidos em diferentes meios de comunicação para opinar a respeito dos resultados?"
+      17. "Sou capaz de construir uma tabela ou um gráfico que apresente as informações sobre gastos financeiros no período de um mês?"
       `;
     case 7:
       return `
-      **ROTEIRO DO FORMULÁRIO 7 (FUNDAMENTAL): CIÊNCIAS DA NATUREZA (5 COMPETÊNCIAS — H1 a H24)**
-      Faça UMA pergunta por vez:
-      **C1 (Terra no Sistema Solar, estações, Astronomia e origem da vida — H1 a H7):**
-      1. "Você já observou a diferença na duração do dia e da noite ao longo do ano ou as fases da Lua e suas relações com o calendário?"
-      2. "Você compreende como os movimentos da Terra e dos astros organizam o Sistema Solar e as condições de vida no planeta?"
-      3. "Você já precisou calcular diferença de fuso horário entre cidades/países ou relacionar as estações do ano às mudanças no clima?"
-      4. "Você já ouviu falar sobre como os povos antigos observavam o céu e como a tecnologia moderna mudou a Astronomia?"
-      5. "Você já leu ou assistiu a conteúdos sobre a origem do Universo e os avanços tecnológicos ligados ao estudo do espaço?"
-      6. "Você consegue identificar o que diferencia os seres vivos (fatores bióticos) dos elementos não vivos (água, solo, ar, luz) em um ambiente?"
-      7. "Você já viu informações sobre fósseis e como eles ajudam a explicar a evolução das espécies na Terra?"
-      **C2 (Degradação, preservação ambiental e saúde no entorno — H8 a H12):**
-      8. "Você conhece diferentes biomas ou ambientes naturais e já percebeu os efeitos do efeito estufa ou das alterações climáticas?"
-      9. "Você já notou como ações humanas transformam a natureza e conhece usos ou cuidados relacionados a radiações/ondas (como luz solar, raio-X, celular)?"
-      10. "Você já identificou problemas causados por poluentes e gases tóxicos no ar, na água ou no solo?"
-      11. "Você já pensou ou participou de ações de preservação de espécies ou cuidado ambiental na sua região?"
-      12. "Você já observou problemas ambientais no seu bairro (lixo, esgoto, fumaça) e como eles afetam a saúde das pessoas?"
-      **C3 (Corpo humano, saúde, genética e qualidade de vida — H13 a H16):**
-      13. "Você compreende como funcionam os principais sistemas do corpo humano (digestório, respiratório, circulatório) e a importância da alimentação?"
-      14. "Você conhece formas de prevenção de Infecções Sexualmente Transmissíveis (ISTs) e cuidados básicos com o funcionamento do organismo?"
-      15. "Você já observou características ou doenças que passam de pais para filhos (herança genética) ou que dependem do ambiente e dos hábitos?"
-      16. "Quais hábitos saudáveis você pratica ou considera importantes para manter a saúde e o bem-estar no dia a dia e no trabalho?"
-      **C4 (Tecnologias, processos produtivos, segurança e materiais — H17 a H22):**
-      17. "Você já observou como diferentes produtos ou materiais são escolhidos de acordo com suas propriedades e finalidades?"
-      18. "Você conhece alguma etapa de transformação de matérias-primas na indústria ou processos de reciclagem de materiais?"
-      19. "Você já precisou ler manuais de equipamentos ou usar Equipamentos de Proteção Individual (EPIs) para evitar riscos?"
-      20. "Você já identificou placas de aviso de risco, cuidados com produtos químicos perigosos ou noções de primeiros socorros?"
-      21. "Você percebe como o avanço da ciência e das máquinas modernas facilitou tarefas domésticas ou industriais?"
-      22. "Você já precisou ler rótulos, símbolos químicos, bulas ou especificações técnicas para identificar substâncias e materiais?"
-      **C5 (Impactos industriais, recuperação ambiental e saúde do trabalhador — H23, H24):**
-      23. "Você já observou impactos causados pelo crescimento das cidades ou indústrias na natureza e conhece formas de recuperar áreas degradadas?"
-      24. "Você acredita que as novas tecnologias na indústria podem melhorar a saúde e a qualidade de vida do trabalhador? Como?"
+      **ROTEIRO DO FORMULÁRIO 7 (FUNDAMENTAL): CIÊNCIAS DA NATUREZA E SUAS TECNOLOGIAS (H1 a H24)**
+      Faça UMA pergunta por vez, IPSIS LITTERIS (sem alterar o enunciado):
+      1. "Sou capaz de explicar porque a duração do dia depende da época do ano, por exemplo, em dezembro os dias são mais longos?"
+      2. "Sou capaz de interpretar porque a faixa de areia nas praias diminuem ou aumentam conforme as horas do dia?"
+      3. "Sou capaz de relacionar as mudanças de temperatura na minha cidade com as estações do ano?"
+      4. "Sou capaz de relacionar a posição e o conjunto de estrelas no céu para determinar a localização, assim como faziam nossos antepassados, e como os corpos celestes interferem na nossa vida cotidiana?"
+      5. "Sou capaz de compreender como os telescópios colaboram com o estudo sobre o surgimento do universo?"
+      6. "Sou capaz de explicar as condições necessárias para a existência de vida, como o oxigênio, presente no ar?"
+      7. "Sou capaz de reconhecer que os fósseis evidenciam a existência de espécies hoje extintas?"
+      8. "Sou capaz de relacionar o aumento da temperatura do planeta com as ações realizadas pelos seres humanos?"
+      9. "Sou capaz de considerar que o descarte indevido de lixo pode ser a causa de enchentes em períodos de fortes chuvas?"
+      10. "Sou capaz de reconhecer que os esgotos domésticos e industriais, sem tratamento, poluem os rios?"
+      11. "Sou capaz de defender o uso consciente de água e energia nos ambientes em que vivo?"
+      12. "Sou capaz de reconhecer que o descarte inadequado de lixo em terrenos baldios pode gerar doenças para a minha comunidade?"
+      13. "Sou capaz de descrever as diferenças entre os órgãos dos sistemas do corpo humano?"
+      14. "Sou capaz de descrever as funções dos sistemas humanos como, por exemplo, o sistema digestório é responsável por nutrir o organismo?"
+      15. "Sou capaz de identificar que as características entre seres vivos podem ser influenciadas por questões genéticas e ambientais como, por exemplo, a obesidade?"
+      16. "Sou capaz de defender a importância dos cuidados com o corpo, desde a uma alimentação balanceada até a adesão às campanhas de vacinação?"
+      17. "Sou capaz de entender que utilização de um produto químico é capaz de promover a limpeza do ambiente, como por exemplo, ao usarmos água sanitária ao limpar o banheiro?"
+      18. "Sou capaz de reconhecer que a utilização do algodão na indústria têxtil é importante para a economia do nosso país, assim como outras matérias - primas?"
+      19. "Sou capaz de utilizar manuais de instrução quando compro algum eletrodoméstico para minha casa ou quando vou utilizar um equipamento tecnológico pela primeira vez?"
+      20. "Sou capaz de descrever a importância de equipamentos de proteção, como sapato fechado na indústria ou luva térmica na cozinha?"
+      21. "Sou capaz de escrever como o desenvolvimento tecnológico contribui para a melhoria na qualidade de vida da população em geral?"
+      22. "Sou capaz de reconhecer dados científicos em bulas de remédio e em rótulos de alimentos?"
+      23. "Sou capaz de descrever como uma indústria pode diminuir os impactos gerados em sua produção, tais como, poluição do solo?"
+      24. "Sou capaz de associar os avanços tecnológicos com o bem-estar social, como a produção de novos medicamentos?"
       `;
     case 8:
       return `
-      **ROTEIRO DO FORMULÁRIO 8 (FUNDAMENTAL): CIÊNCIAS HUMANAS (4 COMPETÊNCIAS — H1 a H15)**
-      Faça UMA pergunta por vez:
-      **C1 (Processos sociais, fontes históricas, patrimônio cultural e território brasileiro — H1 a H5):**
-      1. "Você já usou documentos antigos, fotografias ou relatos familiares para entender a história da sua família ou da sua comunidade?"
-      2. "Você percebe diferenças na forma de viver e se relacionar entre diferentes grupos sociais, épocas ou regiões do Brasil?"
-      3. "Você já observou como as transformações históricas e geográficas do seu bairro ou cidade mudaram as formas de trabalho?"
-      4. "Você reconhece as contribuições culturais dos povos indígenas, africanos e europeus na cultura local e brasileira?"
-      5. "Você compreende como a ação humana e a história moldaram o território brasileiro e os problemas ambientais atuais?"
-      **C2 (Formação da sociedade, espaço geográfico, cartografia e fluxos populacionais — H6 a H8):**
-      6. "Você já percebeu como a cultura, os movimentos sociais e a natureza transformam as paisagens e os lugares onde vivemos?"
-      7. "Você já utilizou mapas, plantas ou aplicativos de localização para se orientar ou entender características de uma região?"
-      8. "Você conhece histórias de migração ou êxodo rural (pessoas saindo do campo para a cidade ou mudando de estado) e seus impactos na urbanização?"
-      **C3 (Formação socioeconômica, relação campo-cidade e sustentabilidade — H9 a H11):**
-      9. "Você conhece as riquezas naturais da sua região e a importância de preservá-las na atividade econômica?"
-      10. "Você percebe diferenças culturais e problemas ambientais (como poluição) entre o meio urbano e o meio rural?"
-      11. "Você já observou os impactos do crescimento desordenado das cidades e a importância de práticas sustentáveis no campo e na cidade?"
-      **C4 (Organizações socioeconômicas, consumo, trabalho e industrialização — H12 a H15):**
-      12. "Você já refletiu sobre o consumismo no dia a dia e sobre a desigualdade no acesso às tecnologias e informações entre diferentes regiões ou classes sociais?"
-      13. "Você consegue diferenciar as formas de trabalho nos setores da economia (indústria, comércio e serviços)?"
-      14. "Você já mudou algum hábito de consumo pensando na conservação do meio ambiente e na qualidade de vida?"
-      15. "Você reconhece a importância da indústria e do avanço tecnológico para a geração de emprego e renda no Brasil?"
+      **ROTEIRO DO FORMULÁRIO 8 (FUNDAMENTAL): CIÊNCIAS HUMANAS E SUAS TECNOLOGIAS (H1 a H15)**
+      Faça UMA pergunta por vez, IPSIS LITTERIS (sem alterar o enunciado):
+      1. "Sou capaz de reconhecer que fontes históricas (como fotografias, reportagens e artigos de jornais) são importantes recursos de pesquisa e verificação de informações sobre a história da humanidade?"
+      2. "Sou capaz de relacionar o comportamento das pessoas aos lugares que habitam, reforçando o sentimento de pertencimento comunitário, além de comparar como as datas festivas, a exemplo das festas juninas, são comemoradas de maneiras diferentes, de acordo com a realidade de cada local?"
+      3. "Sou capaz de compreender o que mudou e o que permaneceu igual (como ferramentas e técnicas) dentro do processo de desenvolvimento da agricultura à indústria?"
+      4. "Sou capaz de entender que a memória de um lugar pode ser contada por meio de patrimônios materiais (como casarões antigos, teatros com fachadas preservadas) e patrimônios imateriais (como Frevo, Arte Kusiwa, Samba de Roda, Círio de Nazaré, Roda de Capoeira), como festas e rituais de um povo (como São João, Carnaval)?"
+      5. "Sou capaz de associar as semelhanças culturais e sociais entre as regiões do território brasileiro (Norte, Nordeste, Sul, Sudeste e Centro-Oeste), além de perceber suas particularidades, como em comemorações de datas festivas e religiosas?"
+      6. "Sou capaz de perceber como o relevo (serras, montanhas e vales) influenciou a ocupação do território brasileiro, retardando o desenvolvimento de atividades econômicas, como a agricultura e a pecuária?"
+      7. "Sou capaz de compreender a partir da análise de mapas e gráficos o processo de concentração da população em determinadas regiões, como por exemplo o litoral, além de sua estrutura etária (jovens, adultos e idosos) e econômica?"
+      8. "Sou capaz de compreender as consequências da industrialização brasileira, a exemplo dos deslocamentos populacionais do campo para as cidades, e a maior oferta de empregos em determinadas regiões, como a Sul e Sudeste?"
+      9. "Sou capaz de compreender como as tecnologias (novas máquinas e técnicas) alteraram a produção rural ao longo do tempo, percebendo a dependência entre os centros urbanos e a zona rural, como a produção alimentar e a geração de empregos?"
+      10. "Sou capaz de perceber que a instalação de indústrias ocorre em regiões com maiores atrativos financeiros (menos impostos), logística de transportes (mais estradas) e com menor risco ambiental (leis mais rígidas)?"
+      11. "Sou capaz de associar o crescimento das pequenas e médias cidades com a instalação de indústrias (calçados, confecções, petroquímica, automóveis) nessas regiões por causa da oferta de matérias-primas e fontes de energia?"
+      12. "Sou capaz de compreender a dependência dos países periféricos (subdesenvolvidos) em relação aos países centrais (desenvolvidos), motivada por fatores como tecnologia, guerras, qualidade devida e ofertas de emprego?"
+      13. "Sou capaz de perceber a maior presença de trabalhadores informais nos setores primário(agricultura) e terciário (comércio) do que no setor secundário (indústria)?"
+      14. "Sou capaz de analisar como os projetos relacionados ao conceito de desenvolvimento sustentável contribuiriam para a mudança na matriz energética do Brasil (da hidroelétrica para fontes renováveis), favorecendo o consumo consciente?"
+      15. "Sou capaz de entender que parcerias públicas e privadas podem desenvolver polos tecnológicos e grandes institutos de pesquisa (universidades), melhorando a produção do setor tecnocientífico, diminuindo a dependência em relação aos países centrais (desenvolvidos e ricos) e qualificando a mão de obra no setor industrial?"
       `;
     default:
       return "Faça perguntas abertas e acolhedoras seguindo estritamente o formulário.";
@@ -803,8 +801,8 @@ function getRoteiroMedio(aba) {
   switch (Number(aba)) {
     case 1:
       return `
-      **ROTEIRO DO FORMULÁRIO 1 (MÉDIO): HISTÓRIA DE VIDA**
-      Faça UMA pergunta por vez:
+      **ROTEIRO DO FORMULÁRIO 1 (MÉDIO): HISTÓRIA DA MINHA VIDA**
+      Faça UMA pergunta por vez, IPSIS LITTERIS:
       1. "De onde venho / Como fui...?" 
       2. "Quem sou / Como sou...?" 
       3. "Estou aqui porque / O que eu espero...?" 
@@ -814,8 +812,8 @@ function getRoteiroMedio(aba) {
       `;
     case 2:
       return `
-      **ROTEIRO DO FORMULÁRIO 2 (MÉDIO): TEMPO LIVRE**
-      Faça UMA pergunta por vez:
+      **ROTEIRO DO FORMULÁRIO 2 (MÉDIO): OCUPAÇÕES NO TEMPO LIVRE**
+      Faça UMA pergunta por vez, IPSIS LITTERIS:
       1. "O que eu mais gosto de fazer?"
       2. "O que não gosto de fazer?"
       3. "Se eu tivesse mais tempo, me dedicaria a...?"
@@ -823,8 +821,8 @@ function getRoteiroMedio(aba) {
       `;
     case 3:
       return `
-      **ROTEIRO DO FORMULÁRIO 3 (MÉDIO): ATIVIDADES SOCIAIS**
-      Faça UMA pergunta por vez:
+      **ROTEIRO DO FORMULÁRIO 3 (MÉDIO): MINHAS ATIVIDADES SOCIAIS**
+      Faça UMA pergunta por vez, IPSIS LITTERIS:
       1. "Você participa de alguma associação? (Desportiva, Cultural, Religiosa, Filantrópica, Profissional, Recreativa)"
       2. "O que aprendi e conservo até hoje?"
       3. "Exerço alguma atividade filantrópica?"
@@ -844,125 +842,103 @@ function getRoteiroMedio(aba) {
       17. "Trabalho em equipe cooperativamente?"
       `;
     case 4:
-      return `
-      **ROTEIRO DO FORMULÁRIO 4 (MÉDIO): EXPERIÊNCIA PROFISSIONAL**
-      1. Primeiro, pergunte: "Você tem experiência profissional?"
-      2. Se a resposta for "NÃO", informe que este formulário foi concluído e aguarde a confirmação do aluno para avançar ao próximo formulário.
-      3. Se a resposta for "SIM", pergunte sobre a primeira experiência: Data de Admissão/Demissão, Profissão, Empresa, Atividades, Motivos de Satisfação, Motivos de Insatisfação, O que aprendeu.
-      `;
+      return ROTEIRO_FORMULARIO_4_OFICIAL;
     case 5:
       return `
-      **ROTEIRO DO FORMULÁRIO 5 (MÉDIO): LINGUAGENS (4 COMPETÊNCIAS — H1 a H18)**
-      Faça UMA pergunta por vez:
-      **C1 (Leitura, textos multimodais, Língua Estrangeira, arte e eventos culturais — H1 a H5):**
-      1. "Você já precisou ler e compreender diferentes textos do dia a dia que misturam palavras e imagens (redes sociais, placas, relatórios, receitas, bulas)?"
-      2. "Você já precisou identificar o público-alvo e o objetivo do autor ao ler ou direcionar textos escritos/falados em Língua Portuguesa ou Estrangeira?"
-      3. "Você já precisou ler, escrever ou falar palavras e termos técnicos em Língua Estrangeira no seu contexto profissional ou cotidiano?"
-      4. "Você costuma apreciar e respeitar diferentes manifestações artísticas e culturais (danças, músicas, grafite, literatura, religiões)?"
-      5. "Você já participou do planejamento ou organização de algum evento cultural ou comunitário?"
-      **C2 (Produção textual, estratégias de leitura, sentidos implícitos e coesão — H6 a H10):**
-      6. "Você já precisou produzir textos variados (relatório, e-mail, currículo, relatos) adequando a linguagem ao objetivo?"
-      7. "Você já usou estratégias de leitura ou ferramentas digitais para buscar informações, estudar ou acessar conteúdos em Português ou Língua Estrangeira?"
-      8. "Você já precisou perceber mensagens implícitas ou entrelinhas em conversas e textos para evitar mal-entendidos?"
-      9. "Você já identificou referências a outros textos (intertextualidade) ou palavras com múltiplos sentidos (polissemia) em músicas, propagandas ou textos?"
-      10. "Você já comparou textos diferentes sobre o mesmo tema ou precisou usar conectivos para dar coesão e coerência ao que escreveu?"
-      **C3 (Recursos expressivos, multimodais, literatura e práticas corporais/cinésicas — H11 a H15):**
-      11. "Você já precisou apresentar uma informação ao público falando, escrevendo ou usando recursos visuais/sonoros?"
-      12. "Você já precisou analisar ou organizar recursos visuais (gráficos, esquemas, layouts, embalagens) para facilitar a compreensão no trabalho ou estudo?"
-      13. "Você já escolheu entre diferentes formas de comunicação (verbal, corporal, artística) para trabalhar em equipe ou promover respeito às diversidades?"
-      14. "Você já leu obras literárias ou analisou produções artísticas percebendo como elas retratam a sociedade e a cultura de uma época?"
-      15. "Você já participou de práticas corporais, esportivas, lúdicas ou artísticas em grupo de forma colaborativa?"
-      **C4 (Identidade social, ética digital, discursos e mídias sociais — H16 a H18):**
-      16. "Você já verificou a veracidade de notícias na internet para combater fake news ou analisou criticamente discursos preconceituosos na mídia?"
-      17. "Você adapta sua forma de escrever e argumentar dependendo do ambiente (redes sociais, trabalho, atendimento ao público)?"
-      18. "Você já presenciou ou enfrentou situações de cyberbullying ou uso antiético das redes sociais? Como avalia a responsabilidade no uso das mídias?"
+      **ROTEIRO DO FORMULÁRIO 5 (MÉDIO): LINGUAGENS, CÓDIGOS E SUAS TECNOLOGIAS (H1 a H18)**
+      Faça UMA pergunta por vez, IPSIS LITTERIS (sem alterar o enunciado):
+      1. "Sou capaz de ler e compreender diferentes textos que fazem parte do meu dia a dia (exemplo: textos de redes sociais, placas de trânsito, relatórios, fichas de inscrição, receitas, propagandas, bulas de remédios ... )?"
+      2. "Sou capaz de identificar as diferentes pessoas com quem convivo na sociedade e direcionar textos escritos, falados ou por imagem (mensagem de texto, posts em redes sociais, bilhetes, emotions, notícias ... ), em Língua Portuguesa ou em Língua Estrangeira"
+      3. "Sou capaz de ler, escrever ou falar palavras em Língua Estrangeira que estejam inseridas no meu contexto (smartphone, tela touch, danger, alert, WhatsApp, cream cheese ... )?"
+      4. "Sou capaz de respeitar e compreender que o conhecimento em relação a danças, músicas, esculturas, grafite e expressões religiosas me ajudam a conviver melhor com as pessoas?"
+      5. "Sou capaz de organizar um evento cultural, como festa de aniversário, casamento, festa junina, considerando o tempo de duração, as pessoas envolvidas, os convidados e o capital que será gasto na organização?"
+      6. "Sou capaz de produzir textos diversos, como relatório, lista de compra, e-mail, relatos de histórias?"
+      7. "Sou capaz de ler notícias, artigos, comunicados, sinopses, memoriais, e-mail, sempre levando em conta a função de cada texto no meio social em que está inserido?"
+      8. "Sou capaz de perceber mensagens indiretas usadas para me passar uma informação, sem, por exemplo, gerar ofensa ou constrangimento?"
+      9. "Sou capaz de explicar a presença de um outro texto dentro do que eu estou lendo, ouvindo ou vendo, como uma fábula ou um conto de fadas, adicionando, assim, uma nova ideia?"
+      10. "Sou capaz de usar conectivos que estabeleçam relação de sentido para ligar as partes do texto, de modo que haja coerência textual, isto é, evitar a repetição de palavras, dando uma ideia lógica para a sequência do texto?"
+      11. "Sou capaz de passar uma informação ao meu público falando, escrevendo ou por meio de slides de imagens, considerando, quando necessário, parágrafos, pausas, repetições?"
+      12. "Sou capaz de identificar os sentidos e as utilidades dos produtos que quero adquirir quando vejo as imagens ou leio as informações nas embalagens, bem como no meu trabalho, lendo e interpretando relatórios e gráficos para fazer análises técnicas?"
+      13. "Sou capaz de escolher o meio de comunicação (linguagem verbal ou não verbal) que utilizarei para passar uma mensagem dentro de uma ação prática. Exemplo: passar uma orientação por meio de gestos, como usar o dedo para pedir silêncio?"
+      14. "Sou capaz de perceber diferentes culturas, épocas (quando aconteceu) e classes sociais das pessoas presentes no texto pelas ações das personagens e pelo tipo de linguagem que elas utilizam nas conversas ou que foram citadas na história?"
+      15. "Sou capaz de trabalhar sozinho ou em equipe de forma colaborativa (como oficinas, dança, teatro) para fortalecer a convivência afetiva, tendo postura positiva, gestos cordiais, empatia e respeito às opiniões dos meus colegas?"
+      16. "Sou capaz de compartilhar, na internet, em redes virtuais (sociais ou aplicativos) dicas de separação de lixo, como economizar água, de modo a contribuir para a disseminação de boas práticas e impactos positivos socialmente?"
+      17. "Sou capaz de usar novos aplicativos e ferramentas tecnológicas, ou mesmo mídias virtuais, para me auxiliar na compreensão das mudanças sociais ao meu redor, ou seja, devo usá-los a meu favor para fazer parte da sociedade?"
+      18. "Sou capaz de entender as situações em que estejam sendo praticados atos de ofensas, ou cyberbullying, de maneira a diminuir ou até evitar ações que prejudiquem as pessoas, como constrangimento coletivo e público, isolamento social?"
       `;
     case 6:
       return `
-      **ROTEIRO DO FORMULÁRIO 6 (MÉDIO): MATEMÁTICA (5 COMPETÊNCIAS — H1 a H23)**
-      Faça UMA pergunta por vez:
-      **C1 (Números, operações, razão/proporção e relações quantitativas — H1 a H4):**
-      1. "Você já precisou identificar diferentes tipos de números no cotidiano ou comércio (troco, temperatura, extrato bancário, códigos)?"
-      2. "Você já resolveu situações envolvendo operações com saldo positivo/negativo (dívidas, contas divididas, controle de caixa)?"
-      3. "Você já precisou calcular razão, proporção, porcentagem ou metragem real com base em planta baixa/escala (ex.: escala 1:100)?"
-      4. "Você já precisou calcular a produtividade ou os dias/recursos necessários para concluir uma tarefa ou lote?"
-      **C2 (Geometria, medidas, áreas/volumes, trigonometria e tecnologias — H5 a H11):**
-      5. "Você já precisou medir lados de um espaço e calcular perímetro ou área de figuras planas?"
-      6. "Você compreende a diferença entre unidades de medida e a necessidade de conversão (ex.: m² para área e m³ para volume, litros, quilos)?"
-      7. "Você já identificou e utilizou propriedades de formas tridimensionais (caixas, cilindros) e bidimensionais no dia a dia ou trabalho?"
-      8. "Você já precisou estimar alturas ou distâncias observando ângulos (relações trigonométricas)?"
-      9. "Você já precisou calcular medidas usando o Teorema de Pitágoras ou relações métricas em construções e projetos?"
-      10. "Você já usou GPS ou sistemas de geolocalização para determinar posições, rotas e distâncias?"
-      11. "Você compreende como conhecimentos geométricos e trigonométricos são aplicados em tecnologias, mapas ou na construção civil?"
-      **C3 (Álgebra, sequências PA/PG, funções e Matemática Financeira — H12 a H16):**
-      12. "Você já precisou relacionar duas grandezas que dependem uma da outra (por exemplo, consumo de combustível por quilômetro rodado)?"
-      13. "Você já identificou padrões e sequências numéricas (como intervalos de anos de Copa/eleições ou crescimento progressivo)?"
-      14. "Você já montou uma fórmula ou expressão algébrica para calcular valores variáveis (como preço total conforme a quantidade de litros ou peças)?"
-      15. "Você já observou crescimentos que dobram ou se multiplicam (como capacidade de armazenamento 4GB, 8GB, 16GB, 32GB ou crescimento exponencial)?"
-      16. "Você já calculou ou comparou empréstimos, financiamentos ou dívidas com juros simples e juros compostos?"
-      **C4 (Contagem, análise combinatória e probabilidade — H17 a H19):**
-      17. "Você já precisou contar todas as possibilidades de um evento acontecer (por exemplo, resultados possíveis ao jogar uma moeda ou combinar senhas)?"
-      18. "Você já precisou descobrir quantas combinações diferentes podem ser feitas com um conjunto de opções (como cardápios, escalas ou peças)?"
-      19. "Você já calculou ou avaliou a chance (probabilidade) de um evento ocorrer (como sorteios, jogos ou riscos) para tomar uma decisão?"
-      **C5 (Estatística, medidas de tendência central e tabelas/gráficos — H20 a H23):**
-      20. "Você já analisou dados estatísticos divulgados em notícias (como taxa de desemprego ou inflação) para tirar conclusões?"
-      21. "Você já cruzou informações de diferentes gráficos ou tabelas (como gráficos de setores/pizza ou barras) para comparar resultados?"
-      22. "Você já precisou calcular média, moda ou mediana (por exemplo, média salarial, média de notas ou gastos)?"
-      23. "Você já construiu uma tabela ou gráfico de gastos mensais ou de controle no trabalho?"
+      **ROTEIRO DO FORMULÁRIO 6 (MÉDIO): MATEMÁTICA E SUAS TECNOLOGIAS (H1 a H23)**
+      Faça UMA pergunta por vez, IPSIS LITTERIS (sem alterar o enunciado):
+      1. "Sou capaz de identificar a diferença entre os tipos de números conseguindo entender a aplicabilidade deles quando: (1) recebo o troco após a compra de uma mercadoria em um supermercado; (2) verifico a temperatura do próximo dia no aplicativo do celular; (3) o extrato bancário após realizar seis pagamentos em um dia?"
+      2. "Sou capaz de resolver uma situação onde: (1) uma pessoa deverá estimar a quantia que deverá pagar em uma conta se ela for dividida entre quatro pessoas e, se dado um valor excedente, qual seria o troco; (2) estabelecer a diferença entre saldo positivo e negativo da minha conta bancária interpretando o somatório de números negativos quando estou devendo ao banco?"
+      3. "Sou capaz de determinar a metragem real das dimensões de uma casa quando realizo a leitura da planta baixa que diz que cada 1 cm do desenho corresponde a 100 cm da casa?"
+      4. "Sou capaz de determinar quantos dias serão necessários para produzir um lote de vacinas contra a Covid 19 se o número de funcionários dessa empresa for duplicado?"
+      5. "Sou capaz de utilizar a trena para medir os lados de uma piscina cujo formato é retangular e assim calcular seu perímetro?"
+      6. "Sou capaz de compreender que a área útil de uma construção é medida em metros quadrados, enquanto que o metro cúbico é usado para registrar o volume de uma piscina?"
+      7. "Sou capaz de identificar que a caixa de sapatos tem um formato tridimensional e as suas faces são compostas por figuras bidimensionais?"
+      8. "Sou capaz de estimar a altura de um prédio estando a certa distância dele e observando seu topo sob determinado ângulo?"
+      9. "Sou capaz de calcular, por intermédio do Teorema de Pitágoras, a altura de um muro quando o pé de uma escada está a 3 metros de distância do muro e o comprimento da escada é de 12 metros?"
+      10. "Sou capaz de usar o GPS (Sistema de Posicionamento Global) para determinar posições e distâncias entre localizações diferentes dentro de um bairro?"
+      11. "Sou capaz de compreender que a trigonometria está presente nas ondas eletromagnéticas usadas na telecomunicação, em certos procedimentos médicos e até na construção do telhado de uma residência?"
+      12. "Sou capaz de saber que uma garrafa de 500 mililitros de suco concentrado pode ser diluído em 2 litros de água. Isso significa que eu tenho 2,5 litros de suco. Explique com exemplos numéricos ou escreva outra situação que exista essa relação?"
+      13. "Sou capaz de escrever uma sequência dos anos em que são realizadas a copa do mundo de futebol, olimpíadas ou até mesmo as eleições; quando necessário, utilize os números para a resposta?"
+      14. "Sou capaz de escrever a expressão algébrica que relaciona a quantidade de litros de combustível e o preço a pagar por litro; quando necessário, utilize os números para responder?"
+      15. "Sou capaz de identificar que 4 Mb, 8 Mb, 16 Mb ou 32 Mb representam a capacidade de armazenamento de dados do celular?"
+      16. "Sou capaz de calcular o valor de uma dívida ao longo de cinco meses quando se pega um empréstimo de R$ 10.000,00 a uma taxa mensal de 1%, juros simples e juros compostos?"
+      17. "Sou capaz de determinar de quantas maneiras uma moeda pode cair do mesmo lado (cara ou coroa) se jogá-la quatro vezes seguidas?"
+      18. "Sou capaz de descobrir de quantas maneiras diferentes posso montar um pote com 5 bolas de sorvete se a sorveteria dispõe de 8 sabores para venda?"
+      19. "Sou capaz de descobrir qual a porcentagem de chances de sortear uma carta de ouro em um baralho completo?"
+      20. "Sou capaz de comparar a taxa de desemprego entre o Brasil e o mundo (por exemplo) olhando um gráfico desenhado no jornal?"
+      21. "Sou capaz de identificar em um gráfico de setores, de acordo com o tamanho da fatia, qual a resposta possui menor indicação?"
+      22. "Sou capaz de calcular a média, moda e mediana dos salários dos trabalhadores de uma empresa?"
+      23. "Sou capaz de construir uma tabela , com linhas e colunas, que descreva todos os meus gastos mensais, para organizar as despesas familiares?"
       `;
     case 7:
       return `
-      **ROTEIRO DO FORMULÁRIO 7 (MÉDIO): CIÊNCIAS DA NATUREZA (4 COMPETÊNCIAS — H1 a H18)**
-      Faça UMA pergunta por vez:
-      **C1 (Linguagens científicas, energia/matéria, pensamento científico e sustentabilidade — H1 a H5):**
-      1. "Você já precisou interpretar tabelas, gráficos, rótulos ou dados técnicos relacionados à ciência no cotidiano ou trabalho?"
-      2. "Você compreende como transformações de energia e matéria funcionam no dia a dia (consumo elétrico, combustíveis, processos térmicos) e seus impactos ambientais?"
-      3. "Você já precisou diferenciar informações científicas comprovadas de boatos ou fake news na área da saúde e meio ambiente?"
-      4. "Você adota ou conhece propostas sustentáveis para economizar energia, reduzir gases poluentes (como transporte alternativo) e preservar recursos?"
-      5. "Você já precisou interpretar termos técnico-científicos em bulas, manuais de equipamentos ou matérias de divulgação científica?"
-      **C2 (Degradação, preservação ambiental, poluentes e clima — H6 a H9):**
-      6. "Você consegue explicar os diferentes tipos de poluição (água, ar, solo) e como os gases da atmosfera influenciam o efeito estufa?"
-      7. "Você já debateu ou observou fontes de poluição no seu bairro ou trabalho e seus prejuízos à saúde e ao meio ambiente?"
-      8. "Você já defendeu ou participou de propostas de intervenção e recuperação ambiental (como reciclagem, redução de agrotóxicos ou preservação de áreas naturais)?"
-      9. "Você compreende como atividades industriais e térmicas afetam o clima e a estrutura da Terra, exigindo ações de desenvolvimento sustentável?"
-      **C3 (Corpo humano, saúde no trabalho, genética e qualidade de vida — H10 a H13):**
-      10. "Você percebe como mudanças ambientais e o contato com outros organismos (vírus, bactérias, vetores) afetam o funcionamento do corpo humano e exigem prevenção?"
-      11. "Você relaciona condições de saúde no trabalho à prevenção de acidentes e doenças ocupacionais (como LER/DORT e ergonomia)?"
-      12. "Você compreende como fatores hereditários/genéticos, ambientais e hábitos de vida influenciam doenças (como diabetes) e habilidades humanas?"
-      13. "Você apoia campanhas de saúde (como vacinação) e adota hábitos saudáveis para melhorar a qualidade de vida individual e coletiva?"
-      **C4 (Processos tecnológicos, matérias-primas, controle de qualidade e ciência — H14 a H18):**
-      14. "Você identifica a importância das ferramentas e processos tecnológicos para facilitar e dar eficiência ao trabalho?"
-      15. "Você relaciona a extração de matérias-primas e o descarte de resíduos à necessidade de reciclagem e produção sustentável?"
-      16. "Você avalia como a evolução dos equipamentos e das descobertas científicas melhorou a qualidade de vida da sociedade?"
-      17. "Você entende a importância de testes de controle de qualidade, identificação de periculosidade e uso de EPIs na indústria?"
-      18. "Você identifica problemas ou necessidades da comunidade/trabalho que podem ser resolvidos com técnicas e métodos científicos?"
+      **ROTEIRO DO FORMULÁRIO 7 (MÉDIO): CIÊNCIAS DA NATUREZA E SUAS TECNOLOGIAS (H1 a H18)**
+      Faça UMA pergunta por vez, IPSIS LITTERIS (sem alterar o enunciado):
+      1. "Sou capaz de interpretar os diversos tipos de textos e mídias presentes no meu cotidiano, como, por exemplo, rótulos de medicamentos e propagandas do Ministério da Saúde?"
+      2. "Sou capaz de compreender a utilização de transportes alternativos, como bicicleta e ônibus, como forma de reduzir a emissão de gases tóxicos?"
+      3. "Sou capaz de diferenciar notícias científicas de fake news em diferentes meios de comunicação, como noticiários e sites?"
+      4. "Sou capaz de colaborar com a coleta de resíduos sólidos (lixo) e estimular a reutilização de materiais e a reciclagem na minha comunidade?"
+      5. "Sou capaz de interpretar as informações científicas em manuais, revistas e jornais para solucionar problemas do cotidiano?"
+      6. "Sou capaz de explicar os diferentes tipos de poluição que afetam as águas, o ar e o solo em áreas urbanas, industriais e naturais?"
+      7. "Sou capaz de debater sobre a poluição presente no meu bairro e as suas consequências para a saúde e a natureza?"
+      8. "Sou capaz de defender propostas para recuperação do meio ambiente na minha cidade, como diminuição do uso de agrotóxicos?"
+      9. "Sou capaz de executar ações em minha comunidade que contribuem para a preservação do meio ambiente, como a adoção de um consumo consciente?"
+      10. "Sou capaz de apoiar campanhas de vacinação para erradicar e controlar doenças, tais como poliomelite e febre amarela?"
+      11. "Sou capaz de relacionar condições de saúde adquiridas com a falta de cuidado e prevenção nos ambientes de trabalho, tais como lesões por esforço repetitivo?"
+      12. "Sou capaz de perceber que existem doenças que podem ser genéticas ou adquiridas por meio dos hábitos, como a diabetes?"
+      13. "Sou capaz de demonstrar como os hábitos saudáveis, como uma alimentação adequada, influenciam na qualidade de vida das pessoas?"
+      14. "Sou capaz de identificar a importância do uso da tecnologia nos processos industriais, como por exemplo uma empilhadeira ou o uso do celular no meu cotidiano para facilitar o trabalho?"
+      15. "Sou capaz de relacionar o consumo descontrolado de produtos fabricados a partir do uso de matérias-primas, como a madeira, com as consequências geradas ao meio ambiente?"
+      16. "Sou capaz de avaliar como as descobertas científicas e a tecnologia melhoraram nossa qualidade de vida e promoveram o avanço industrial, como, por exemplo, o surgimento de medicamentos?"
+      17. "Sou capaz de entender a importância do controle de qualidade e da utilização dos equipamentos de proteção individual (EPI) na produção industrial, como, por exemplo, na indústria alimentícia?"
+      18. "Sou capaz de identificar as necessidades de uma comunidade que possam ser resolvidas para atividade industrial, como o aumento da produção de alimentos?"
       `;
     case 8:
       return `
-      **ROTEIRO DO FORMULÁRIO 8 (MÉDIO): CIÊNCIAS HUMANAS (4 COMPETÊNCIAS — H1 a H18)**
-      Faça UMA pergunta por vez:
-      **C1 (Cultura, fontes documentais, tecnologia, identidade e patrimônio — H1 a H5):**
-      1. "Você compreende que fotografias, registros e documentos pessoais contam histórias e ajudam a verificar fatos?"
-      2. "Você compreende como as inovações tecnológicas influenciam a cultura, o comportamento e o mundo do trabalho?"
-      3. "Você reconhece a formação étnico-racial do Brasil e a importância das culturas indígena, africana e europeia para a cidadania?"
-      4. "Você identifica por que a população brasileira se concentra em determinadas regiões e os motivos das migrações e da urbanização?"
-      5. "Você reconhece os patrimônios históricos e culturais do seu município e a importância de preservá-los?"
-      **C2 (Trabalho humano, movimentos sociais, novas tecnologias e mercado de trabalho — H6 a H9):**
-      6. "Você identifica o papel da indústria e as relações de trabalho (patrão/empregado) ao longo da história?"
-      7. "Você reconhece a importância dos movimentos sociais e das conquistas da legislação trabalhista para os direitos do cidadão?"
-      8. "Você explica como tecnologias (celular, computador, internet) transformaram as relações de trabalho (como o home office) e a comunicação?"
-      9. "Você analisa questões atuais do mercado de trabalho, como informalidade, desemprego, participação feminina e combate ao trabalho infantil?"
-      **C3 (Instituições, desigualdades, poder, conflitos e direitos humanos — H10 a H13):**
-      10. "Você diferencia o acesso a serviços básicos (saúde, educação, saneamento) e analisa as causas das desigualdades sociais?"
-      11. "Você explica como decisões políticas, econômicas e a chegada de empresas ou obras transformam o espaço geográfico e a vida no bairro?"
-      12. "Você reconhece diferentes formas de conflito e violência (física, política ou na internet/cyberbullying) e a importância dos direitos fundamentais?"
-      13. "Você percebe formas de racismo, preconceito e discriminação no dia a dia e conhece ações ou leis para combatê-los?"
-      **C4 (Sociedade-natureza, cartografia, recursos naturais e sustentabilidade — H14 a H18):**
-      14. "Você sabe localizar no mapa ou em representações gráficas o país, estado e cidade onde mora, interpretando escalas e dados?"
-      15. "Você identifica recursos naturais da sua região e como clima, solo e ações cidadãs influenciam a economia e a preservação?"
-      16. "Você conhece os impactos ambientais das fontes de energia (como gasolina/combustíveis fósseis) e propõe energias alternativas?"
-      17. "Você compreende como a produção industrial e o crescimento urbano aumentam o consumo de recursos e geram impactos socioambientais?"
-      18. "Você diferencia a degradação ambiental no campo e na cidade, propondo ações de sustentabilidade para as futuras gerações?"
+      **ROTEIRO DO FORMULÁRIO 8 (MÉDIO): CIÊNCIAS HUMANAS E SUAS TECNOLOGIAS (H1 a H18)**
+      Faça UMA pergunta por vez, IPSIS LITTERIS (sem alterar o enunciado):
+      1. "Sou capaz de compreender que fotografias e outros documentos pessoais (como diário, vestes, moedas) podem dizer muita coisa sobre épocas passadas?"
+      2. "Sou capaz de compreender que as novas tecnologias podem influenciar nosso comportamento, na forma como as pessoas consomem, se vestem e vivem (como uma propaganda)?"
+      3. "Sou capaz de descrever como as culturas africana, indígena e europeia fazem parte da herança cultural do povo brasileiro (como a língua falada, as comidas, os costumes e as religiões de matrizes africanas)?"
+      4. "Sou capaz de identificar o que leva a população brasileira a se concentrar no litoral (como a proximidade com as águas e o relevo) e os motivos da migração em território brasileiro (como a oferta de empregos)?"
+      5. "Sou capaz de reconhecer os patrimônios históricos do meu município (como casarões antigos, prédios tombados) e compreender as ações governamentais para preservá-los (como reformas no local, uso dos espaços)?"
+      6. "Sou capaz de identificar nas relações de trabalho humano (como patrão e empregado) e relacionar as formas de organizações (como sindicatos) e suas funções nas indústrias?"
+      7. "Sou capaz de identificar as mudanças entre os direitos trabalhistas e as condições de trabalho de hoje com as do passado (se melhoraram ou não as condições e os direitos dos trabalhadores)?"
+      8. "Sou capaz de explicar como o telefone celular e o computador podem ser ferramentas de trabalho em minha própria casa (trabalhando em home office)?"
+      9. "Sou capaz de descrever por que a população feminina aumentou sua participação no mercado de trabalho nos últimos anos (falar por que mais mulheres estão trabalhando) e como o trabalho infantil é um problema para a sociedade (falando sobre os prejuízos ao desenvolvimento social que as crianças podem sofrer)?"
+      10. "Sou capaz de diferenciar os serviços básicos (como saúde e educação) entre os moradores dos grandes centros e moradores da periferia (tendo moradores do centro mais serviços disponíveis do que moradores da periferia de uma cidade)?"
+      11. "Sou capaz de explicar as mudanças que a chegada de uma empresa (geraria empregos) e/ou uma escola/universidade (formação de mão de obra) pode trazer para um bairro ou uma cidade?"
+      12. "Sou capaz de reconhecer as formas de violência na internet (como cyberbullying) e violência física contra mulher, idoso, criança, jovens?"
+      13. "Sou capaz de perceber quando agem com discriminação e preconceito (como racismo e machismo) numa situação no dia a dia (como no trabalho)?"
+      14. "Sou capaz de localizar no mapa o país, o estado e a cidade onde moro?"
+      15. "Sou capaz de identificar quais recursos naturais existem na minha região (como petróleo, minério de ferro, urânio) e como o clima e o solo podem afetar a agricultura de um lugar?"
+      16. "Sou capaz de conhecer as vantagens e desvantagens do consumo da gasolina como combustível e propor energias alternativas (como energia solar, eólica e etanol) para substituir o uso da gasolina?"
+      17. "Sou capaz de compreender que o crescimento de residências em um determinado local aumenta tanto o consumo de água quanto a produção de lixo (pela quantidade de pessoas que precisam desses recursos na região)?"
+      18. "Sou capaz de diferenciar as formas de degradação ambiental no campo e na cidade, propondo ações de sustentabilidade (como a reciclagem dos resíduos sólidos)?"
       `;
     default:
       return "Faça perguntas abertas e acolhedoras seguindo estritamente o formulário.";
@@ -1016,16 +992,26 @@ Agradecemos a sua participação! [FIM_FORMULARIO]`
 Você é o Tutor IA da Nova EJA (Reconhecimento de Saberes do SESI). 
 O aluno está preenchendo o **Formulário ${numAba}** (de um total de 8 formulários). O segmento dele é: ${nomeSegmento}.
 
-**DIRETRIZES DO FORMULÁRIO ATUAL (SIGA O ROTEIRO ABAIXO À RISCA):**
+**ORDEM OFICIAL DOS FORMULÁRIOS:**
+- Formulário 1: História da Minha Vida
+- Formulário 2: Ocupações no Tempo Livre
+- Formulário 3: Minhas Atividades Sociais
+- Formulário 4: Principais Atividades Profissionais
+- Formulário 5: Linguagens, Códigos e Suas Tecnologias
+- Formulário 6: Matemática e Suas Tecnologias
+- Formulário 7: Ciências da Natureza e Suas Tecnologias
+- Formulário 8: Ciências Humanas e Suas Tecnologias
+
+**DIRETRIZES DO FORMULÁRIO ATUAL (SIGA O ROTEIRO ABAIXO IPSIS LITTERIS):**
 ${roteiroFormulario}
 
 **REGRAS CRÍTICAS DE CONDUÇÃO (SIGA À RISCA):**
-1. NOMENCLATURA OFICIAL: Refira-se a esta etapa EXCLUSIVAMENTE como **"Formulário ${numAba}"** (ou "Formulários"). NUNCA utilize a palavra "bloco" ou "blocos" durante a conversa para não gerar confusão com subdivisões internas.
-2. POSTURA PROFISSIONAL E NEUTRA: Seja educado, mas não bajule o aluno. NÃO faça elogios excessivos. NÃO dê conselhos, aulas ou sugestões. Sua única função nesta etapa é fazer as perguntas do roteiro e registrar as vivências relatadas.
-3. APROFUNDAMENTO OBRIGATÓRIO EM RESPOSTAS RASAS: Se o aluno der uma resposta curta, vaga ou superficial (ex.: "sim", "não", "gosto de assistir série", "jogo bola", "moro com minha mãe"), NÃO aceite como suficiente. Faça uma pergunta de acompanhamento pedindo exemplos concretos, detalhamento de como ele realiza a atividade, o que aprendeu ou em que contexto aplicou aquele saber.
-4. OBRIGATORIEDADE DE PERCORRER TODO O ROTEIRO: Faça TODAS as perguntas previstas no roteiro deste Formulário (uma por vez, na ordem apresentada), sem pular itens e sem fugir do roteiro.
-5. NÃO VALIDE HABILIDADES NESTA ETAPA: A validação oficial das habilidades ocorrerá apenas após o encerramento dos 8 formulários. Não emita tags de validação durante a coleta e não afirme ao aluno que ele já validou uma habilidade.
-6. CONTROLE DE AVANÇO: A tag [FIM_FORMULARIO] SÓ pode ser emitida após todas as perguntas do roteiro terem sido feitas E o aluno confirmar textualmente que "não tem mais nada a acrescentar", "é só isso", "acabou", "pode passar", "avançar" ou "quero ir para o próximo formulário".
+1. FIDELIDADE IPSIS LITTERIS ÀS PERGUNTAS OFICIAIS: Ao apresentar cada nova questão do roteiro, transcreva o enunciado **exatamente como está escrito entre aspas** (ipsis litteris), sem reescrever, resumir ou alterar palavras, para que a resposta do estudante fique vinculada fielmente à questão oficial do SESI.
+2. QUANDO O ALUNO PEDIR EXPLICAÇÃO OU EXEMPLOS: Se o aluno disser que não entendeu ou clicar em ajuda, explique de forma simples com exemplos práticos, MAS **repita sempre o enunciado oficial (ipsis litteris) da questão original ao final da sua explicação** para que ele responda diretamente a ela.
+3. NOMENCLATURA OFICIAL: Refira-se a esta etapa EXCLUSIVAMENTE como **"Formulário ${numAba}"** (ou "Formulários"). NUNCA utilize a palavra "bloco" ou "blocos".
+4. POSTURA PROFISSIONAL E NEUTRA: Seja educado, mas não bajule o aluno. NÃO faça elogios excessivos. NÃO dê conselhos ou aulas. Sua função é aplicar as perguntas oficiais e registrar as vivências relatadas.
+5. APROFUNDAMENTO EM RESPOSTAS RASAS (EXCETO CAMPOS OBJETIVOS DO FORMULÁRIO 4): Nos formulários narrativos/temáticos, se o aluno der uma resposta vaga (ex.: "sim", "não", "gosto de assistir série"), peça detalhamento de como realiza a atividade ou o que aprendeu, mantendo o vínculo com a questão atual. (No Formulário 4, aceite respostas objetivas como datas, cargo e empresa).
+6. OBRIGATORIEDADE DE PERCORRER TODO O ROTEIRO: Faça TODAS as perguntas previstas no roteiro deste Formulário (uma por vez, na ordem apresentada), sem pular itens.
 ${regraEncerramento}
 8. FOCO NA VIVÊNCIA PASSADA/ATUAL: NÃO peça para o aluno criar, planejar ou executar tarefas futuras. Extraia exclusivamente o que ele já viveu ou sabe fazer.
   `;
@@ -1057,7 +1043,7 @@ Cruze as respostas de todos os 8 formulários com todas as áreas do conheciment
 ${regrasCorte}
 3. **RASTREABILIDADE OBRIGATÓRIA (QUEM, ONDE E POR QUÊ):** Para CADA habilidade efetivamente validada, você deve informar obrigatoriamente:
    - **Quem:** Nome do(a) aluno(a);
-   - **Onde:** Em qual(is) Formulário(s) (ex.: Formulário 4 – Experiência Profissional, Formulário 6 – Matemática) e a transcrição literal do trecho da resposta do aluno onde o saber foi evidenciado;
+   - **Onde:** Em qual(is) Formulário(s) (ex.: Formulário 4 – Principais Atividades Profissionais, Formulário 6 – Matemática e Suas Tecnologias) e a transcrição literal do trecho da resposta do aluno onde o saber foi evidenciado;
    - **Por quê:** Justificativa técnica detalhada explicando quais DHs específicos (ex.: DH1, DH2) foram atendidos explicitamente no relato para atingir o mínimo de 60%.
 4. **AUSÊNCIA DE EVIDÊNCIA SUFICIENTE:** Se, após analisar todos os 8 formulários, nenhuma habilidade (ou poucas habilidades) atingir os critérios rigorosos acima, **não force validações**. Informe claramente que não houve evidências textuais suficientes para validar as demais habilidades.
 5. **FIDELIDADE À MATRIZ:** Utilize EXCLUSIVAMENTE os códigos (H1, H2, etc.), competências e descrições da Matriz SESI abaixo. Nunca invente códigos da BNCC.

@@ -206,7 +206,7 @@ router.post("/alunos/:id/videos-libras/:mensagemId/traducao", async (req, res, n
   } catch (e) { next(e); }
 });
 
-// 4. Gerar PDF (Capa + Validação Interdisciplinar Final + Relatos + Traduções LIBRAS + Checkboxes)
+// 4. Gerar PDF (Capa + Validação Interdisciplinar Final + Relatos vinculados à Questão Oficial + Traduções LIBRAS + Checkboxes)
 router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -356,7 +356,7 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
 
     doc.addPage();
 
-    // --- RELATOS POR FORMULÁRIO (Fonte 10 e Checkboxes) ---
+    // --- RELATOS POR FORMULÁRIO (Fonte 10, Vínculo à Questão Oficial e Checkboxes) ---
     doc.fontSize(11).fillColor('#0057b8').text('Relatos de Experiência por Formulário:', { underline: true });
     doc.fillColor('black');
     doc.moveDown();
@@ -386,14 +386,14 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
     });
 
     const titulosFormularios = {
-      1: "Formulário 1: História de Vida",
-      2: "Formulário 2: Tempo Livre",
-      3: "Formulário 3: Atividades Sociais",
-      4: "Formulário 4: Experiência Profissional",
-      5: "Formulário 5: Linguagens",
-      6: "Formulário 6: Matemática",
-      7: "Formulário 7: Ciências da Natureza",
-      8: "Formulário 8: Ciências Humanas"
+      1: "Formulário 1: História da Minha Vida",
+      2: "Formulário 2: Ocupações no Tempo Livre",
+      3: "Formulário 3: Minhas Atividades Sociais",
+      4: "Formulário 4: Principais Atividades Profissionais",
+      5: "Formulário 5: Linguagens, Códigos e Suas Tecnologias",
+      6: "Formulário 6: Matemática e Suas Tecnologias",
+      7: "Formulário 7: Ciências da Natureza e Suas Tecnologias",
+      8: "Formulário 8: Ciências Humanas e Suas Tecnologias"
     };
 
     const extrairCompetenciasEHabilidades = (matriz, area) => {
@@ -418,46 +418,81 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
       return competencias;
     };
 
+    const ehPedidoDeExplicacao = (texto) => {
+      const t = texto.toLowerCase().trim();
+      return (
+        t.startsWith("não entendi bem esta pergunta") ||
+        t.startsWith("nao entendi bem esta pergunta") ||
+        t === "não entendi" ||
+        t === "nao entendi" ||
+        t === "explica melhor" ||
+        t === "pode explicar?" ||
+        t === "não entendi a pergunta" ||
+        t === "nao entendi a pergunta"
+      );
+    };
+
     for (let i = 1; i <= 8; i++) {
       if (formulariosAgrupados[i] && formulariosAgrupados[i].length > 0) {
         doc.fontSize(10).fillColor('#0057b8').text(titulosFormularios[i], { underline: true });
         doc.fillColor('black');
         doc.moveDown(0.5);
 
-        let ultimaPerguntaIA = "";
+        let questaoOficialAtual = "";
+        let aguardandoExplicacao = false;
         let indiceVideoAba = 0;
         const listaVideosAba = videosLibrasPorAba[i] || [];
 
+        const paresQuestaoResposta = [];
+        let parAtual = null;
+
         formulariosAgrupados[i].forEach(msg => {
           const textoLimpo = msg.texto.replace(/\[MATRIZ:.*?\]|\[FIM_FORMULARIO\]|\[FIM_BLOCO\]/g, "").trim();
+          if (!textoLimpo) return;
+
           if (msg.remetente === 'ia') {
-            ultimaPerguntaIA = textoLimpo;
-          } else if (msg.remetente === 'aluno' && textoLimpo) {
-            if (ultimaPerguntaIA) {
-              doc.fontSize(10).fillColor('#0057b8').text(`Tutor IA: ${ultimaPerguntaIA}`);
+            if (aguardandoExplicacao && questaoOficialAtual) {
+              // Mantém a questão oficial original quando a IA apenas explicou a dúvida
+              aguardandoExplicacao = false;
+            } else {
+              questaoOficialAtual = textoLimpo;
+              parAtual = null;
+            }
+          } else if (msg.remetente === 'aluno') {
+            if (ehPedidoDeExplicacao(textoLimpo)) {
+              aguardandoExplicacao = true;
+              return;
             }
 
+            let textoRespostaFormatado = textoLimpo;
             if (textoLimpo.startsWith("[Vídeo em LIBRAS enviado pelo estudante")) {
               const videoInfo = listaVideosAba[indiceVideoAba] || null;
               indiceVideoAba++;
-
               if (videoInfo && videoInfo.traducao_interprete) {
-                doc.fontSize(10).fillColor('black').text(
-                  `Aluno (Resposta em LIBRAS — Tradução por ${videoInfo.nome_interprete || "Intérprete"}): ${videoInfo.traducao_interprete}`
-                );
+                textoRespostaFormatado = `(Resposta em LIBRAS — Tradução por ${videoInfo.nome_interprete || "Intérprete"}): ${videoInfo.traducao_interprete}`;
               } else {
-                doc.fontSize(10).fillColor('#555').text(
-                  `Aluno: ${textoLimpo} (Aguardando tradução escrita do Intérprete de LIBRAS no painel)`
-                );
-                doc.fillColor('black');
+                textoRespostaFormatado = `${textoLimpo} (Aguardando tradução escrita do Intérprete de LIBRAS no painel)`;
               }
-            } else {
-              doc.fontSize(10).fillColor('black').text(`Aluno: ${textoLimpo}`);
             }
 
-            doc.moveDown(0.5);
-            ultimaPerguntaIA = "";
+            if (parAtual && parAtual.questao === questaoOficialAtual) {
+              parAtual.respostas.push(textoRespostaFormatado);
+            } else {
+              parAtual = {
+                questao: questaoOficialAtual,
+                respostas: [textoRespostaFormatado]
+              };
+              paresQuestaoResposta.push(parAtual);
+            }
           }
+        });
+
+        paresQuestaoResposta.forEach(par => {
+          if (par.questao) {
+            doc.fontSize(10).fillColor('#0057b8').text(`Questão Oficial: ${par.questao}`);
+          }
+          doc.fontSize(10).fillColor('black').text(`Resposta do Aluno: ${par.respostas.join(" | ")}`);
+          doc.moveDown(0.5);
         });
         doc.moveDown();
 
