@@ -1,3 +1,4 @@
+// src/controllers/iaController.js
 import { chamarIA } from "../config/providers.js";
 import { getPromptSistema, getPromptValidacaoFinal } from "../services/prompts.js";
 import { supabase } from "../config/supabase.js";
@@ -31,10 +32,36 @@ export const analisar = async (req, res, next) => {
 
 export const chat = async (req, res, next) => {
   try {
-    const { texto, historico, aba, segmento } = req.body;
+    const { texto, historico, aba, segmento, formulario_id } = req.body;
 
     if (!texto) {
       return res.status(400).json({ ok: false, mensagem: "Texto e obrigatorio" });
+    }
+
+    let abaEfetiva = Number(aba) || 1;
+
+    // TRAVA SEQUENCIAL OBRIGATÓRIA:
+    // Impede que o aluno pule para uma aba posterior (ex.: da 4 direto para a 6)
+    // se alguma aba anterior ainda não possuir nenhuma interação registrada no banco.
+    if (formulario_id && abaEfetiva > 1) {
+      const { data: msgsExistentes } = await supabase
+        .from("mensagens_chat")
+        .select("aba, remetente")
+        .eq("formulario_id", formulario_id)
+        .in("remetente", ["ia", "aluno"]);
+
+      if (Array.isArray(msgsExistentes)) {
+        const abasComRegistro = new Set(msgsExistentes.map(m => Number(m.aba)));
+        for (let a = 1; a < abaEfetiva; a++) {
+          if (!abasComRegistro.has(a)) {
+            console.warn(
+              `[Trava Sequencial] Tentativa de acessar Formulário ${abaEfetiva} com Formulário ${a} vazio. Redirecionando para Formulário ${a}.`
+            );
+            abaEfetiva = a;
+            break;
+          }
+        }
+      }
     }
 
     // Limpa o histórico para remover comandos manuais e tags de controle
@@ -49,11 +76,18 @@ export const chat = async (req, res, next) => {
           .trim()
       }));
 
-    if (mensagens.length === 0) {
+    // Se houve correção de aba (salto bloqueado), inicia o histórico limpo para a aba correta
+    if (abaEfetiva !== Number(aba)) {
+      mensagens.length = 0;
+      mensagens.push({
+        role: "user",
+        content: `Iniciar o Formulário ${abaEfetiva}. Apresente a saudação breve e a primeira questão oficial ipsis litteris.`
+      });
+    } else if (mensagens.length === 0) {
       mensagens.push({ role: "user", content: texto });
     }
 
-    const promptSistema = getPromptSistema(segmento, aba);
+    const promptSistema = getPromptSistema(segmento, abaEfetiva);
 
     const respostaObj = await chamarIA({
       promptSistema: promptSistema,
@@ -65,6 +99,7 @@ export const chat = async (req, res, next) => {
     res.json({
       ok: true,
       resposta: respostaIA,
+      aba_efetiva: abaEfetiva,
       habilidade_id: null
     });
 
@@ -107,11 +142,30 @@ export async function executarValidacaoInterdisciplinar(formularioId) {
 
   if (errM) throw errM;
 
-  // 3. Organiza o histórico completo por Formulário (1 a 8)
+  // 3. Organiza o histórico completo por Formulário (1 a 8), incluindo traduções de LIBRAS se houver
   const porFormulario = {};
   (mensagens || []).forEach(msg => {
+    if (
+      msg.remetente === "validacao_final" ||
+      msg.remetente === "auditoria_camera" ||
+      msg.remetente === "sistema_auditoria"
+    ) return;
+
     const num = Number(msg.aba) || 1;
     if (!porFormulario[num]) porFormulario[num] = [];
+
+    if (msg.remetente === "video_libras") {
+      try {
+        const parsed = JSON.parse(msg.texto);
+        if (parsed.traducao_interprete) {
+          porFormulario[num].push(
+            `Aluno (${nomeAluno} - Tradução LIBRAS): ${parsed.traducao_interprete}`
+          );
+        }
+      } catch (e) {}
+      return;
+    }
+
     const textoLimpo = (msg.texto || "")
       .replace(/\[MATRIZ:.*?\]|\[FIM_FORMULARIO\]|\[FIM_BLOCO\]/g, "")
       .trim();
@@ -140,7 +194,7 @@ export async function executarValidacaoInterdisciplinar(formularioId) {
     mensagens: [
       {
         role: "user",
-        content: "Realize agora o cruzamento interdisciplinar completo dos 8 formulários aplicando rigorosamente a regra mínima de 60% dos DHs, a proibição de inferências e a rastreabilidade (Quem, Onde e Por quê). Retorne exclusivamente o JSON solicitado."
+        content: "Realize agora o cruzamento interdisciplinar completo dos 8 formulários aplicando rigorosamente a regra mínima de 60% dos DHs, a proibição de inferências sobre respostas vazias/genéricas, mas reconhecendo as demonstrações práticas e cotidianas explícitas do estudante equivalentes aos descritores da matriz, com rastreabilidade completa (Quem, Onde e Por quê). Retorne exclusivamente o JSON solicitado."
       }
     ]
   });
@@ -160,7 +214,6 @@ export async function executarValidacaoInterdisciplinar(formularioId) {
   }
 
   // 5. Persiste o resultado da validação final no banco de dados
-  // Remove validações anteriores deste formulário (caso reexecutado) e insere a atualizada
   await supabase
     .from("mensagens_chat")
     .delete()
