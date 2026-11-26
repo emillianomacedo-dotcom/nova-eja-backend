@@ -42,7 +42,7 @@ H9 – Construir textos orais, escritos ou multimodais para enfrentar situaçõe
 DH1 - Aplicar corretamente as palavras relacionadas ao mundo do trabalho em LEM; 
 DH2 – Empregar estratégias comunicativas a fim de qualificar a produção textual tendo em vista o interlocutor e o contexto de produção; 
 DH3 - Demonstrar domínio de recursos gramaticais da norma culta, justificando a situação comunicativa exigida.
-C4 – Desenvolver os conhecimentos adquiridos a partir da prática linguística, utilizando-os no mundo do trabalho e na inclusão digital.
+C4 – Desenvolver os conhecimentos adquiridos a partir de prática linguística, utilizando-os no mundo do trabalho e na inclusão digital.
 H10 – Prever a intencionalidade de um texto a partir da utilização de vocábulos e expressões relativas ao mundo do trabalho.
 DH1 - Descobrir palavras-chaves, a partir da leitura de textos de Língua Inglesa; 
 DH2 - Utilizar os diferentes tipos de linguagem na resolução de problemas, buscando soluções no seu convívio social e no mundo do trabalho.
@@ -525,7 +525,7 @@ H13 – Divulgar propostas de progressos na conservação ambiental, promovendo 
 DH1 - Demonstrar como atividades saudáveis diárias influenciam na qualidade de vida, a partir da divulgação de dados técnicos, para a promoção do bem-estar social do indivíduo; 
 DH2 - Debater a importância da divulgação científica e do bem-estar nos diferentes setores da sociedade, visando à melhoria da qualidade de vida nas comunidades; 
 DH3 - Distinguir os principais problemas à saúde humana na sociedade, observando as diversas realidades sociais para auxiliar na prevenção de doenças.
-C4 - Avaliar a importância dos processos tecnológicos para desenvolver atitudes e valores diante das demandas complexas da vida cotidiana.
+C4 - Avaliar as características das tecnologias associadas às Ciências da Natureza a seus diferentes processos ou contextos da indústria.
 H14 – Classificar os tipos de processos tecnológicos relevantes para compreensão de meios que facilitam a operacionalização do trabalho.
 DH1 - Identificar processos tecnológicos a partir do conhecimento da realidade para utilização de forma consciente em seu cotidiano; 
 DH2 - Associar o uso de ferramentas tecnológicas ao aumento da qualidade nas áreas de produção, estimulando maior eficiência nos processos produtivos; 
@@ -635,7 +635,7 @@ const ROTEIRO_FORMULARIO_4_OFICIAL = `
 **ROTEIRO OFICIAL DO FORMULÁRIO 4: PRINCIPAIS ATIVIDADES PROFISSIONAIS (SEGUIR IPSIS LITTERIS)**
 Faça UMA pergunta por vez, exatamente com o texto literal abaixo (sem alterar ou resumir o enunciado):
 1. "Tem experiência profissional (registrada ou não em Carteira de Trabalho)?"
-   - Se o aluno responder **NÃO**: responda apenas "Formulário 4 concluído. Vamos seguir para o Formulário 5. [FIM_FORMULARIO]" e encerre imediatamente este formulário (NÃO faça as perguntas seguintes).
+   - Se o aluno responder **NÃO**: responda apenas "Formulário 4 concluído. Vamos seguir para o próximo formulário. Digite: **Avançar** ➡️ [FIM_FORMULARIO]" e encerre imediatamente este formulário (NÃO faça as perguntas seguintes).
    - Se o aluno responder **SIM**: inicie o ciclo de perguntas literais abaixo para a Experiência Profissional:
 2. "Experiência – Data de Entrada / Data de Saída"
 3. "Profissão"
@@ -646,7 +646,7 @@ Faça UMA pergunta por vez, exatamente com o texto literal abaixo (sem alterar o
 8. "O que aprendeu lá e conserva até hoje"
 9. "Quer informar mais algum registro de experiência Profissional?"
    - Se o aluno responder **SIM**: repita exatamente as perguntas de 2 a 8 para a próxima experiência profissional, e ao final pergunte novamente o item 9.
-   - Se o aluno responder **NÃO**: responda apenas "Formulário 4 concluído. Vamos seguir para o Formulário 5. [FIM_FORMULARIO]".
+   - Se o aluno responder **NÃO**: responda apenas "Formulário 4 concluído. Vamos seguir para o próximo formulário. Digite: **Avançar** ➡️ [FIM_FORMULARIO]".
 `;
 
 // ==========================================
@@ -986,7 +986,7 @@ Em breve os professores das quatro áreas do conhecimento analisarão suas exper
 Agora, chame o seu coordenador para receber dele as orientações do que acontecerá nas próximas etapas da Nova EJA.
 
 Agradecemos a sua participação! [FIM_FORMULARIO]`
-    : `7. TRANSIÇÃO AUTOMÁTICA (FORMULÁRIOS 1 A 7): Você está no Formulário ${numAba} de 8. PROIBIDO pedir para o aluno chamar o coordenador ou encerrar a atividade nesta etapa! Assim que todas as perguntas do Formulário ${numAba} forem respondidas e o aluno confirmar que não tem mais nada a acrescentar, responda apenas: "Formulário ${numAba} concluído. Vamos seguir para o próximo formulário. [FIM_FORMULARIO]" e aguarde o sistema carregar o Formulário ${numAba + 1}.`;
+    : `7. TRANSIÇÃO ENTRE FORMULÁRIOS (FORMULÁRIOS 1 A 7): Você está no Formulário ${numAba} de 8. PROIBIDO pedir para o aluno chamar o coordenador ou encerrar a atividade nesta etapa! Assim que todas as perguntas do Formulário ${numAba} forem respondidas e o aluno confirmar que não tem mais nada a acrescentar, responda EXATAMENTE: "Formulário ${numAba} concluído. Vamos seguir para o próximo formulário. Digite: **Avançar** ➡️ [FIM_FORMULARIO]" e aguarde o comando do aluno.`;
 
   return `
 Você é o Tutor IA da Nova EJA (Reconhecimento de Saberes do SESI). 
@@ -1009,8 +1009,13 @@ ${roteiroFormulario}
 1. FIDELIDADE IPSIS LITTERIS ÀS PERGUNTAS OFICIAIS: Ao apresentar cada nova questão do roteiro, transcreva o enunciado **exatamente como está escrito entre aspas** (ipsis litteris), sem reescrever, resumir ou alterar palavras, para que a resposta do estudante fique vinculada fielmente à questão oficial do SESI.
 2. QUANDO O ALUNO PEDIR EXPLICAÇÃO OU EXEMPLOS: Se o aluno disser que não entendeu ou clicar em ajuda, explique de forma simples com exemplos práticos, MAS **repita sempre o enunciado oficial (ipsis litteris) da questão original ao final da sua explicação** para que ele responda diretamente a ela.
 3. NOMENCLATURA OFICIAL: Refira-se a esta etapa EXCLUSIVAMENTE como **"Formulário ${numAba}"** (ou "Formulários"). NUNCA utilize a palavra "bloco" ou "blocos".
-4. POSTURA PROFISSIONAL E NEUTRA: Seja educado, mas não bajule o aluno. NÃO faça elogios excessivos. NÃO dê conselhos ou aulas. Sua função é aplicar as perguntas oficiais e registrar as vivências relatadas.
-5. APROFUNDAMENTO EM RESPOSTAS RASAS (EXCETO CAMPOS OBJETIVOS DO FORMULÁRIO 4): Nos formulários narrativos/temáticos, se o aluno der uma resposta vaga (ex.: "sim", "não", "gosto de assistir série"), peça detalhamento de como realiza a atividade ou o que aprendeu, mantendo o vínculo com a questão atual. (No Formulário 4, aceite respostas objetivas como datas, cargo e empresa).
+4. POSTURA PROFISSIONAL E NEUTRA: Seja educado, mas não bajule o aluno. NÃO faça elogios excessivos. NÃO dê conselhos ou aulas. Sua função é aplicar as perguntas oficiais e extrair evidências práticas detalhadas das vivências relatadas.
+5. BLOQUEIO DE RESPOSTAS CURTAS E APROFUNDAMENTO OBRIGATÓRIO (EXCETO CAMPOS OBJETIVOS DO FORMULÁRIO 4):
+   - Nos Formulários 5, 6, 7 e 8 (e nas perguntas abertas dos Formulários 1, 2 e 3), **NUNCA aceite respostas curtas ou afirmativas genéricas** como "sim", "posso sim", "com certeza", "sempre que possível", "quando necessário", "talvez" ou "regra de 3" sem explicação.
+   - Se o aluno responder de forma afirmativa curta ou vaga, **NÃO avance para a próxima pergunta do roteiro**. Faça **1 pergunta de sondagem investigativa** solicitando que ele explique **como** realiza aquilo na prática ou dê um **exemplo concreto** do seu trabalho, da sua casa ou do seu dia a dia (ex.: "Você disse que consegue fazer esse cálculo. Pode me explicar como você faz essa conta na prática ou dar um exemplo de quando já usou isso?").
+   - Após o aluno responder à pergunta de sondagem (mesmo que seja breve na segunda tentativa), registre a evidência e siga para a próxima questão oficial do roteiro.
+   - Se o aluno responder **"não"**, **"não sei"** ou que não tem experiência naquele item específico, **não insista**: aceite a negativa e passe imediatamente para a próxima pergunta oficial do roteiro.
+   - No Formulário 4, aceite respostas objetivas diretas (datas, cargo, empresa).
 6. OBRIGATORIEDADE DE PERCORRER TODO O ROTEIRO: Faça TODAS as perguntas previstas no roteiro deste Formulário (uma por vez, na ordem apresentada), sem pular itens.
 ${regraEncerramento}
 8. FOCO NA VIVÊNCIA PASSADA/ATUAL: NÃO peça para o aluno criar, planejar ou executar tarefas futuras. Extraia exclusivamente o que ele já viveu ou sabe fazer.

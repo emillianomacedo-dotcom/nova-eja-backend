@@ -1,3 +1,4 @@
+// src/routes/admin.js
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
 import { MATRIZ_FUNDAMENTAL, MATRIZ_MEDIO } from "../services/prompts.js";
@@ -418,6 +419,25 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
       return competencias;
     };
 
+    // Detecta mensagens automáticas de encerramento/transição emitidas pelo Tutor IA
+    const ehMensagemEncerramentoIA = (textoBruto, textoLimpo) => {
+      const t = textoLimpo.toLowerCase();
+      return (
+        textoBruto.includes("[FIM_FORMULARIO]") ||
+        textoBruto.includes("[FIM_BLOCO]") ||
+        t.includes("vamos seguir para o próximo formulário") ||
+        t.includes("vamos seguir para o formul") ||
+        (t.includes("formulário") && t.includes("concluído")) ||
+        t.startsWith("concluído!")
+      );
+    };
+
+    // Detecta comandos de navegação digitados pelo estudante (inclusive erros de digitação comuns)
+    const ehComandoDeTransicao = (texto) => {
+      const t = texto.toLowerCase().replace(/[*_➡️.!?]/g, "").trim();
+      return /^(avançar|avancar|avavcar|avanar|avancr|prosseguir|seguir|seguinte|continuar|próxima etapa|proxima etapa|próximo formulário|proximo formulario|próximo bloco|proximo bloco|próximo|proximo|pode ir|ir para o próximo|ir para o proximo)$/.test(t);
+    };
+
     const ehPedidoDeExplicacao = (texto) => {
       const t = texto.toLowerCase().trim();
       return (
@@ -440,6 +460,7 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
 
         let questaoOficialAtual = "";
         let aguardandoExplicacao = false;
+        let formularioConcluidoNaConversa = false;
         let indiceVideoAba = 0;
         const listaVideosAba = videosLibrasPorAba[i] || [];
 
@@ -451,14 +472,26 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
           if (!textoLimpo) return;
 
           if (msg.remetente === 'ia') {
+            if (ehMensagemEncerramentoIA(msg.texto, textoLimpo)) {
+              formularioConcluidoNaConversa = true;
+              return;
+            }
+
             if (aguardandoExplicacao && questaoOficialAtual) {
               // Mantém a questão oficial original quando a IA apenas explicou a dúvida
               aguardandoExplicacao = false;
+            } else if (parAtual && parAtual.respostas.length > 0 && !textoLimpo.includes('"')) {
+              // Se a IA fez uma pergunta de sondagem investigativa (sem aspas de questão oficial)
+              // após uma resposta curta do aluno, mantém vinculada à mesma Questão Oficial
             } else {
               questaoOficialAtual = textoLimpo;
               parAtual = null;
             }
           } else if (msg.remetente === 'aluno') {
+            // Ignora comandos de navegação ou mensagens enviadas após o formulário já ter sido encerrado
+            if (formularioConcluidoNaConversa || ehComandoDeTransicao(textoLimpo)) {
+              return;
+            }
             if (ehPedidoDeExplicacao(textoLimpo)) {
               aguardandoExplicacao = true;
               return;
