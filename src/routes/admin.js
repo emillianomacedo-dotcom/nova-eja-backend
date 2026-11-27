@@ -52,7 +52,6 @@ router.get("/alunos", async (req, res, next) => {
 
     if (errF) throw errF;
 
-    // Busca apenas os registros de vídeo LIBRAS (evita o limite de 1.000 linhas das mensagens gerais do Supabase)
     const { data: msgsLibras, error: errL } = await supabase
       .from("mensagens_chat")
       .select("formulario_id, texto")
@@ -61,7 +60,6 @@ router.get("/alunos", async (req, res, next) => {
 
     if (errL) throw errL;
 
-    // Busca os formulários que possuem alguma mensagem para identificar o formulário ativo
     const { data: msgsForms } = await supabase
       .from("mensagens_chat")
       .select("formulario_id")
@@ -313,7 +311,6 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
 
     if (errA) throw errA;
 
-    // Trava administrativa: impede gerar PDF se o estudante Surdo tiver vídeos sem tradução concluída
     const ehSurdo = (aluno.tipo_deficiencia || "").toLowerCase() === "surdo";
     if (ehSurdo) {
       const videosLibras = (mensagens || []).filter(m => m.remetente === "video_libras");
@@ -572,9 +569,22 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
               return;
             }
 
+            // Detecta se a IA pediu sondagem de exemplo prático e emendou uma nova questão oficial no mesmo turno
+            const matchEmenda = textoLimpo.match(/(?:após\s+ess[ae]\s+(?:resposta|reflexão)|respondendo\s+a\s+isso)[^"]*(["“][\s\S]+["”])/i);
+            const ehSondagemSimples =
+              !matchEmenda &&
+              parAtual &&
+              parAtual.respostas.length > 0 &&
+              (/pode me dar um exemplo prático|pode me explicar como você|você disse que sim|você respondeu com um sinal/i.test(textoLimpo) || !textoLimpo.includes('"'));
+
             if (aguardandoExplicacao && questaoOficialAtual) {
               aguardandoExplicacao = false;
-            } else if (parAtual && parAtual.respostas.length > 0 && !textoLimpo.includes('"')) {
+            } else if (ehSondagemSimples) {
+              // Mantém a mesma Questão Oficial ativa para agrupar a resposta de detalhamento
+            } else if (matchEmenda) {
+              // Atualiza diretamente para a nova Questão Oficial emendada
+              questaoOficialAtual = matchEmenda[1].trim();
+              parAtual = null;
             } else {
               questaoOficialAtual = textoLimpo;
               parAtual = null;

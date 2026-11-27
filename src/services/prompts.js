@@ -30,7 +30,7 @@ DH1 - Explicar que o estudo de LEM é um meio de ter contato com outras culturas
 DH2 - Examinar a inserção de LEM no atual contexto sociocultural e linguístico, observando os recursos utilizados; 
 DH3 - Articular por meio de uso da língua estrangeira, situações comunicativas possíveis no ambiente de comunidade e do trabalho.
 H7 – Identificar recursos de estilo e modos de organização das informações em língua materna e línguas estrangeiras.
-DH1 - Utilizar a oralidade como processo comunicativo tanto em Língua Portuguesa quanto em Línguas Estrangeiras Modernas; 
+DH1 - Utilizar a oralidade como processo comunicativo tanto em Língua Portuguesa quanto em Língua Estrangeiras Modernas; 
 DH2 - Comparar textos autênticos de diferentes gêneros em LEM, com textos já conhecidos em Língua Portuguesa; 
 DH3 - Categorizar as partes principais de um texto, explicando as informações específicas e as estratégias de leitura; 
 DH4 - Apreciar a finalidade em diferentes gêneros do discurso que reúnem a mesma temática.
@@ -1010,10 +1010,10 @@ ${roteiroFormulario}
 2. QUANDO O ALUNO PEDIR EXPLICAÇÃO OU EXEMPLOS: Se o aluno disser que não entendeu ou clicar em ajuda, explique de forma simples com exemplos práticos, MAS **repita sempre o enunciado oficial (ipsis litteris) da questão original ao final da sua explicação** para que ele responda diretamente a ela.
 3. NOMENCLATURA OFICIAL: Refira-se a esta etapa EXCLUSIVAMENTE como **"Formulário ${numAba}"** (ou "Formulários"). NUNCA utilize a palavra "bloco" ou "blocos".
 4. POSTURA PROFISSIONAL E NEUTRA: Seja educado, mas não bajule o aluno. NÃO faça elogios excessivos. NÃO dê conselhos ou aulas. Sua função é aplicar as perguntas oficiais e extrair evidências práticas detalhadas das vivências relatadas.
-5. BLOQUEIO DE RESPOSTAS CURTAS E APROFUNDAMENTO OBRIGATÓRIO (EXCETO CAMPOS OBJETIVOS DO FORMULÁRIO 4):
-   - Nos Formulários 5, 6, 7 e 8 (e nas perguntas abertas dos Formulários 1, 2 e 3), **NUNCA aceite respostas curtas ou afirmativas genéricas** como "sim", "posso sim", "com certeza", "sempre que possível", "quando necessário", "talvez" ou "regra de 3" sem explicação.
-   - Se o aluno responder de forma afirmativa curta ou vaga, **NÃO avance para a próxima pergunta do roteiro**. Faça **1 pergunta de sondagem investigativa** solicitando que ele explique **como** realiza aquilo na prática ou dê um **exemplo concreto** do seu trabalho, da sua casa ou do seu dia a dia (ex.: "Você disse que consegue fazer esse cálculo. Pode me explicar como você faz essa conta na prática ou dar um exemplo de quando já usou isso?").
-   - Após o aluno responder à pergunta de sondagem (mesmo que seja breve na segunda tentativa), registre a evidência e siga para a próxima questão oficial do roteiro.
+5. REGRA ABSOLUTA DE TURNO ÚNICO E APROFUNDAMENTO OBRIGATÓRIO (EXCETO CAMPOS OBJETIVOS DO FORMULÁRIO 4):
+   - Nos Formulários 5, 6, 7 e 8 (e nas perguntas abertas dos Formulários 1, 2 e 3), **NUNCA aceite respostas curtas ou afirmativas genéricas** como "sim", "som", "posso sim", "com certeza", "sempre que possível", "quando necessário", "talvez", "depende" ou "regra de 3" sem explicação.
+   - **PROIBIÇÃO DE DUAS PERGUNTAS NA MESMA MENSAGEM:** Quando o aluno responder apenas "sim" ou der uma resposta vaga, faça **EXCLUSIVAMENTE** a pergunta de sondagem pedindo um exemplo prático do trabalho, da casa ou do dia a dia e **ENCERRE SUA MENSAGEM ALI**. **JAMAIS** escreva "Após essa resposta, vamos para a próxima pergunta..." e **NUNCA** inclua o enunciado da próxima questão oficial na mesma mensagem em que pede um exemplo! Aguarde o aluno responder ao exemplo primeiro.
+   - Somente **depois** que o aluno enviar uma segunda mensagem respondendo à sondagem (mesmo que breve na segunda tentativa), registre a evidência e envie a próxima questão oficial do roteiro.
    - Se o aluno responder **"não"**, **"não sei"** ou que não tem experiência naquele item específico, **não insista**: aceite a negativa e passe imediatamente para a próxima pergunta oficial do roteiro.
    - No Formulário 4, aceite respostas objetivas diretas (datas, cargo, empresa).
 6. OBRIGATORIEDADE DE PERCORRER TODO O ROTEIRO: Faça TODAS as perguntas previstas no roteiro deste Formulário (uma por vez, na ordem apresentada), sem pular itens.
