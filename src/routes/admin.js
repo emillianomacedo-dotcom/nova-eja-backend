@@ -131,7 +131,7 @@ router.get("/alunos/:id/relatorio", async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-// 3.1 Listar vídeos gravados em LIBRAS pelo estudante + traduções do intérprete
+// 3.1 Listar vídeos gravados em LIBRAS pelo estudante + pergunta da IA + traduções do intérprete
 router.get("/alunos/:id/videos-libras", async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -149,33 +149,53 @@ router.get("/alunos/:id/videos-libras", async (req, res, next) => {
 
     const idsFormularios = listaForms.map(f => f.id);
 
-    const { data: registros, error: errM } = await supabase
+    const { data: todasMsgs, error: errM } = await supabase
       .from("mensagens_chat")
       .select("*")
       .in("formulario_id", idsFormularios)
-      .eq("remetente", "video_libras")
+      .in("remetente", ["ia", "video_libras"])
       .order("id", { ascending: true });
 
     if (errM) throw errM;
 
-    const videos = (registros || []).map(r => {
+    const videos = [];
+
+    (todasMsgs || []).forEach((r, idx) => {
+      if (r.remetente !== "video_libras") return;
+
       try {
         const parsed = JSON.parse(r.texto);
-        return {
+
+        // Localiza a última mensagem enviada pelo Tutor IA no mesmo formulário/aba antes deste vídeo
+        let perguntaIA = "Pergunta inicial do formulário";
+        for (let i = idx - 1; i >= 0; i--) {
+          const anterior = todasMsgs[i];
+          if (
+            anterior.remetente === "ia" &&
+            anterior.formulario_id === r.formulario_id &&
+            Number(anterior.aba) === Number(r.aba)
+          ) {
+            perguntaIA = anterior.texto
+              .replace(/\[MATRIZ:.*?\]|\[FIM_FORMULARIO\]|\[FIM_BLOCO\]/g, "")
+              .trim();
+            break;
+          }
+        }
+
+        videos.push({
           id: r.id,
           formulario_id: r.formulario_id,
           aba: Number(r.aba) || 1,
+          pergunta_ia: perguntaIA,
           duracao_segundos: parsed.duracao_segundos || 0,
           data_hora: parsed.data_hora || null,
           video: parsed.video || null,
           traducao_interprete: parsed.traducao_interprete || "",
           nome_interprete: parsed.nome_interprete || "",
           data_traducao: parsed.data_traducao || null
-        };
-      } catch (e) {
-        return null;
-      }
-    }).filter(Boolean);
+        });
+      } catch (e) {}
+    });
 
     res.set("Cache-Control", "no-store");
     res.json({ ok: true, videos });
