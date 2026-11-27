@@ -9,6 +9,31 @@ import path from "path";
 
 const router = Router();
 
+// Função auxiliar: busca o formulário mais recente do aluno que realmente possui mensagens gravadas
+async function buscarFormularioPrincipalDoAluno(alunoId) {
+  const { data: listaForms, error } = await supabase
+    .from("formularios")
+    .select("*")
+    .eq("aluno_id", alunoId)
+    .order("id", { ascending: false });
+
+  if (error) throw error;
+  if (!listaForms || listaForms.length === 0) return null;
+
+  for (const f of listaForms) {
+    const { count } = await supabase
+      .from("mensagens_chat")
+      .select("id", { count: "exact", head: true })
+      .eq("formulario_id", f.id);
+
+    if (count && count > 0) {
+      return f;
+    }
+  }
+
+  return listaForms[0];
+}
+
 // 1. Listar todos os alunos (inclui indicador se possui vídeos em LIBRAS)
 router.get("/alunos", async (req, res, next) => {
   try {
@@ -26,27 +51,32 @@ router.get("/alunos", async (req, res, next) => {
 
     if (errF) throw errF;
 
-    const { data: videosLibras } = await supabase
+    const { data: todasMensagens } = await supabase
       .from("mensagens_chat")
-      .select("formulario_id")
-      .eq("remetente", "video_libras");
+      .select("formulario_id, remetente");
 
+    const contagemMsgsPorForm = {};
     const contagemLibrasPorForm = {};
-    (videosLibras || []).forEach(v => {
-      contagemLibrasPorForm[v.formulario_id] = (contagemLibrasPorForm[v.formulario_id] || 0) + 1;
+    (todasMensagens || []).forEach(m => {
+      contagemMsgsPorForm[m.formulario_id] = (contagemMsgsPorForm[m.formulario_id] || 0) + 1;
+      if (m.remetente === "video_libras") {
+        contagemLibrasPorForm[m.formulario_id] = (contagemLibrasPorForm[m.formulario_id] || 0) + 1;
+      }
     });
 
     const alunosFormatados = alunos.map(aluno => {
-      const formDoAluno = formularios.find(f => f.aluno_id === aluno.id);
-      const qtdVideos = formDoAluno ? (contagemLibrasPorForm[formDoAluno.id] || 0) : 0;
+      const formsDoAluno = formularios.filter(f => f.aluno_id === aluno.id);
+      const formComProgresso = formsDoAluno.find(f => (contagemMsgsPorForm[f.id] || 0) > 0) || formsDoAluno[0];
+      const qtdVideos = formComProgresso ? (contagemLibrasPorForm[formComProgresso.id] || 0) : 0;
+
       return {
         id: aluno.id,
         nome_completo: aluno.nome_completo,
         cpf: aluno.cpf,
         acesso_bloqueado: aluno.acesso_bloqueado,
-        turma: formDoAluno ? formDoAluno.turma : "Sem turma",
-        segmento: formDoAluno ? formDoAluno.segmento : "Não informado",
-        status_formulario: formDoAluno ? formDoAluno.status : "em_andamento",
+        turma: formComProgresso ? formComProgresso.turma : "Sem turma",
+        segmento: formComProgresso ? formComProgresso.segmento : "Não informado",
+        status_formulario: formComProgresso ? formComProgresso.status : "em_andamento",
         tem_libras: qtdVideos > 0,
         qtd_videos_libras: qtdVideos
       };
@@ -76,15 +106,8 @@ router.put("/alunos/:id/bloquear", async (req, res, next) => {
 router.get("/alunos/:id/relatorio", async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { data: form, error: errF } = await supabase
-      .from("formularios")
-      .select("*")
-      .eq("aluno_id", id)
-      .order("id", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    const form = await buscarFormularioPrincipalDoAluno(id);
 
-    if (errF) throw errF;
     if (!form) return res.json({ ok: true, mensagens: [], formulario: null, matriz: null });
 
     const { data: mensagens, error: errM } = await supabase
@@ -112,15 +135,8 @@ router.get("/alunos/:id/relatorio", async (req, res, next) => {
 router.get("/alunos/:id/videos-libras", async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { data: form, error: errF } = await supabase
-      .from("formularios")
-      .select("*")
-      .eq("aluno_id", id)
-      .order("id", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    const form = await buscarFormularioPrincipalDoAluno(id);
 
-    if (errF) throw errF;
     if (!form) return res.json({ ok: true, videos: [] });
 
     const { data: registros, error: errM } = await supabase
@@ -211,16 +227,8 @@ router.post("/alunos/:id/videos-libras/:mensagemId/traducao", async (req, res, n
 router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
   try {
     const { id } = req.params;
+    const form = await buscarFormularioPrincipalDoAluno(id);
 
-    const { data: form, error: errF } = await supabase
-      .from("formularios")
-      .select("*")
-      .eq("aluno_id", id)
-      .order("id", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    if (errF) throw errF;
     if (!form) return res.status(404).json({ ok: false, mensagem: "Formulário não encontrado" });
 
     const { data: mensagens, error: errM } = await supabase
@@ -419,7 +427,6 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
       return competencias;
     };
 
-    // Detecta mensagens automáticas de encerramento/transição emitidas pelo Tutor IA
     const ehMensagemEncerramentoIA = (textoBruto, textoLimpo) => {
       const t = textoLimpo.toLowerCase();
       return (
@@ -432,7 +439,6 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
       );
     };
 
-    // Detecta comandos de navegação digitados pelo estudante (inclusive erros de digitação comuns)
     const ehComandoDeTransicao = (texto) => {
       const t = texto.toLowerCase().replace(/[*_➡️.!?]/g, "").trim();
       return /^(avançar|avancar|avavcar|avanar|avancr|prosseguir|seguir|seguinte|continuar|próxima etapa|proxima etapa|próximo formulário|proximo formulario|próximo bloco|proximo bloco|próximo|proximo|pode ir|ir para o próximo|ir para o proximo)$/.test(t);
@@ -478,17 +484,14 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
             }
 
             if (aguardandoExplicacao && questaoOficialAtual) {
-              // Mantém a questão oficial original quando a IA apenas explicou a dúvida
               aguardandoExplicacao = false;
             } else if (parAtual && parAtual.respostas.length > 0 && !textoLimpo.includes('"')) {
-              // Se a IA fez uma pergunta de sondagem investigativa (sem aspas de questão oficial)
-              // após uma resposta curta do aluno, mantém vinculada à mesma Questão Oficial
+              // Mantém vinculada à mesma Questão Oficial durante pergunta de sondagem investigativa
             } else {
               questaoOficialAtual = textoLimpo;
               parAtual = null;
             }
           } else if (msg.remetente === 'aluno') {
-            // Ignora comandos de navegação ou mensagens enviadas após o formulário já ter sido encerrado
             if (formularioConcluidoNaConversa || ehComandoDeTransicao(textoLimpo)) {
               return;
             }
