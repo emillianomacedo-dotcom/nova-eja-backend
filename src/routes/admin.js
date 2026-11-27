@@ -155,11 +155,18 @@ router.get("/alunos/:id/relatorio", async (req, res, next) => {
     const isMedio = form.segmento && form.segmento.toLowerCase().includes("médio");
     const matriz = isMedio ? MATRIZ_MEDIO : MATRIZ_FUNDAMENTAL;
 
-    const mensagensFiltradas = (mensagens || []).filter(
-      m => m.remetente !== "auditoria_camera" &&
-           m.remetente !== "sistema_auditoria" &&
-           m.remetente !== "video_libras"
-    );
+    const mensagensFiltradas = (mensagens || [])
+      .filter(
+        m => m.remetente !== "auditoria_camera" &&
+             m.remetente !== "sistema_auditoria" &&
+             m.remetente !== "video_libras"
+      )
+      .map(m => ({
+        ...m,
+        texto: m.texto
+          .replace(/\*?\(se você não entendeu ou necessita de uma explicação mais detalhada, clique no botão \?\)\*?/gi, "")
+          .trim()
+      }));
 
     res.json({ ok: true, mensagens: mensagensFiltradas, formulario: form, matriz: matriz });
   } catch (e) { next(e); }
@@ -210,6 +217,7 @@ router.get("/alunos/:id/videos-libras", async (req, res, next) => {
           ) {
             perguntaIA = anterior.texto
               .replace(/\[MATRIZ:.*?\]|\[FIM_FORMULARIO\]|\[FIM_BLOCO\]/g, "")
+              .replace(/\*?\(se você não entendeu ou necessita de uma explicação mais detalhada, clique no botão \?\)\*?/gi, "")
               .trim();
             break;
           }
@@ -560,7 +568,10 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
         let parAtual = null;
 
         formulariosAgrupados[i].forEach(msg => {
-          const textoLimpo = msg.texto.replace(/\[MATRIZ:.*?\]|\[FIM_FORMULARIO\]|\[FIM_BLOCO\]/g, "").trim();
+          const textoLimpo = msg.texto
+            .replace(/\[MATRIZ:.*?\]|\[FIM_FORMULARIO\]|\[FIM_BLOCO\]/g, "")
+            .replace(/\*?\(se você não entendeu ou necessita de uma explicação mais detalhada, clique no botão \?\)\*?/gi, "")
+            .trim();
           if (!textoLimpo) return;
 
           if (msg.remetente === 'ia') {
@@ -575,14 +586,14 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
               !matchEmenda &&
               parAtual &&
               parAtual.respostas.length > 0 &&
-              (/pode me dar um exemplo prático|pode me explicar como você|você disse que sim|você respondeu com um sinal/i.test(textoLimpo) || !textoLimpo.includes('"'));
+              !textoLimpo.includes('"') &&
+              !textoLimpo.includes('“');
 
             if (aguardandoExplicacao && questaoOficialAtual) {
               aguardandoExplicacao = false;
             } else if (ehSondagemSimples) {
-              // Mantém a mesma Questão Oficial ativa para agrupar a resposta de detalhamento
+              // Mantém a mesma Questão Oficial ativa para agrupar todas as sondagens separadas por "|"
             } else if (matchEmenda) {
-              // Atualiza diretamente para a nova Questão Oficial emendada
               questaoOficialAtual = matchEmenda[1].trim();
               parAtual = null;
             } else {
