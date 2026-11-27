@@ -50,6 +50,48 @@ router.post("/salvar", async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+// POST /api/chat/video-libras - Salva o vídeo gravado em LIBRAS pelo estudante
+router.post("/video-libras", async (req, res, next) => {
+  try {
+    const { formulario_id, aba, duracao_segundos, video_base64 } = req.body;
+
+    if (!formulario_id || !video_base64) {
+      return res.status(400).json({ ok: false, mensagem: "Dados do vídeo em LIBRAS incompletos." });
+    }
+
+    if (await verificarBloqueioPorFormulario(formulario_id)) {
+      return res.status(403).json({
+        ok: false,
+        bloqueado: true,
+        mensagem: "Seu acesso ao chat foi bloqueado pelo coordenador."
+      });
+    }
+
+    const payloadVideo = JSON.stringify({
+      duracao_segundos: Number(duracao_segundos) || 1,
+      data_hora: new Date().toISOString(),
+      video: video_base64,
+      traducao_interprete: "",
+      nome_interprete: "",
+      data_traducao: null
+    });
+
+    const { data, error } = await supabase
+      .from("mensagens_chat")
+      .insert({
+        formulario_id: formulario_id,
+        remetente: "video_libras",
+        texto: payloadVideo,
+        aba: Number(aba) || 1
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+    res.status(201).json({ ok: true, registro_id: data.id });
+  } catch (e) { next(e); }
+});
+
 // GET /api/chat/:formulario_id - Busca o histórico completo do chat
 router.get("/:formulario_id", async (req, res, next) => {
   try {
