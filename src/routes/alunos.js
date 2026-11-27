@@ -7,7 +7,7 @@ const router = Router();
 // 1. Criar ou buscar aluno (respeitando bloqueio do coordenador)
 router.post("/", async (req, res, next) => {
   try {
-    const { nome_completo, email } = req.body;
+    const { nome_completo, email, tipo_deficiencia } = req.body;
     let { cpf } = req.body;
 
     if (!nome_completo || !cpf || !email) {
@@ -35,9 +35,17 @@ router.post("/", async (req, res, next) => {
       return res.json({ ok: true, aluno: existente, existente: true });
     }
 
+    const deficienciaValida = ["Cego", "Surdo"].includes(tipo_deficiencia) ? tipo_deficiencia : "Nenhuma";
+
     const { data, error } = await supabase
       .from("alunos")
-      .insert({ nome_completo, cpf, email, acesso_bloqueado: false })
+      .insert({
+        nome_completo,
+        cpf,
+        email,
+        tipo_deficiencia: deficienciaValida,
+        acesso_bloqueado: false
+      })
       .select()
       .single();
     if (error) throw error;

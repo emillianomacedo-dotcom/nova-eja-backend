@@ -34,7 +34,7 @@ async function buscarFormularioPrincipalDoAluno(alunoId) {
   return listaForms[0];
 }
 
-// 1. Listar todos os alunos (inclui indicador se possui vídeos em LIBRAS)
+// 1. Listar todos os alunos (inclui perfil PcD e status de tradução dos vídeos em LIBRAS)
 router.get("/alunos", async (req, res, next) => {
   try {
     const { data: alunos, error: errA } = await supabase
@@ -53,35 +53,58 @@ router.get("/alunos", async (req, res, next) => {
 
     const { data: todasMensagens } = await supabase
       .from("mensagens_chat")
-      .select("formulario_id, remetente");
+      .select("formulario_id, remetente, texto");
 
     const contagemMsgsPorForm = {};
-    const contagemLibrasPorForm = {};
+    const totalLibrasPorForm = {};
+    const pendentesLibrasPorForm = {};
+
     (todasMensagens || []).forEach(m => {
       contagemMsgsPorForm[m.formulario_id] = (contagemMsgsPorForm[m.formulario_id] || 0) + 1;
       if (m.remetente === "video_libras") {
-        contagemLibrasPorForm[m.formulario_id] = (contagemLibrasPorForm[m.formulario_id] || 0) + 1;
+        totalLibrasPorForm[m.formulario_id] = (totalLibrasPorForm[m.formulario_id] || 0) + 1;
+        let traduzido = false;
+        try {
+          const parsed = JSON.parse(m.texto);
+          traduzido = Boolean(parsed.traducao_interprete && parsed.traducao_interprete.trim());
+        } catch (e) {}
+        if (!traduzido) {
+          pendentesLibrasPorForm[m.formulario_id] = (pendentesLibrasPorForm[m.formulario_id] || 0) + 1;
+        }
       }
     });
 
     const alunosFormatados = alunos.map(aluno => {
       const formsDoAluno = formularios.filter(f => f.aluno_id === aluno.id);
       const formComProgresso = formsDoAluno.find(f => (contagemMsgsPorForm[f.id] || 0) > 0) || formsDoAluno[0];
-      const qtdVideos = formComProgresso ? (contagemLibrasPorForm[formComProgresso.id] || 0) : 0;
+
+      let qtdVideos = 0;
+      let qtdPendentes = 0;
+      formsDoAluno.forEach(f => {
+        qtdVideos += totalLibrasPorForm[f.id] || 0;
+        qtdPendentes += pendentesLibrasPorForm[f.id] || 0;
+      });
+
+      const tipoDef = aluno.tipo_deficiencia || "Nenhuma";
+      const ehSurdo = tipoDef.toLowerCase() === "surdo";
 
       return {
         id: aluno.id,
         nome_completo: aluno.nome_completo,
         cpf: aluno.cpf,
+        tipo_deficiencia: tipoDef,
         acesso_bloqueado: aluno.acesso_bloqueado,
         turma: formComProgresso ? formComProgresso.turma : "Sem turma",
         segmento: formComProgresso ? formComProgresso.segmento : "Não informado",
         status_formulario: formComProgresso ? formComProgresso.status : "em_andamento",
         tem_libras: qtdVideos > 0,
-        qtd_videos_libras: qtdVideos
+        qtd_videos_libras: qtdVideos,
+        videos_libras_pendentes: qtdPendentes,
+        libras_concluido: !ehSurdo || qtdPendentes === 0
       };
     });
 
+    res.set("Cache-Control", "no-store");
     res.json({ ok: true, alunos: alunosFormatados });
   } catch (e) { next(e); }
 });
@@ -166,7 +189,6 @@ router.get("/alunos/:id/videos-libras", async (req, res, next) => {
       try {
         const parsed = JSON.parse(r.texto);
 
-        // Localiza a última mensagem enviada pelo Tutor IA no mesmo formulário/aba antes deste vídeo
         let perguntaIA = "Pergunta inicial do formulário";
         for (let i = idx - 1; i >= 0; i--) {
           const anterior = todasMsgs[i];
@@ -235,7 +257,6 @@ router.post("/alunos/:id/videos-libras/:mensagemId/traducao", async (req, res, n
 
     if (errUpd) throw errUpd;
 
-    // Atualiza também a validação final caso já exista, para incorporar a tradução nas habilidades
     try {
       const { data: valExistente } = await supabase
         .from("mensagens_chat")
@@ -255,7 +276,7 @@ router.post("/alunos/:id/videos-libras/:mensagemId/traducao", async (req, res, n
   } catch (e) { next(e); }
 });
 
-// 4. Gerar PDF (Capa + Validação Interdisciplinar Final + Relatos vinculados à Questão Oficial + Traduções LIBRAS + Checkboxes)
+// 4. Gerar PDF (com bloqueio caso o estudante Surdo tenha vídeos em LIBRAS pendentes de tradução)
 router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -278,6 +299,26 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
       .single();
 
     if (errA) throw errA;
+
+    // Trava administrativa: impede gerar PDF se o estudante Surdo tiver vídeos sem tradução concluída
+    const ehSurdo = (aluno.tipo_deficiencia || "").toLowerCase() === "surdo";
+    if (ehSurdo) {
+      const videosLibras = (mensagens || []).filter(m => m.remetente === "video_libras");
+      const pendentes = videosLibras.filter(v => {
+        try {
+          const p = JSON.parse(v.texto);
+          return !(p.traducao_interprete && p.traducao_interprete.trim());
+        } catch (e) {
+          return true;
+        }
+      });
+
+      if (pendentes.length > 0) {
+        return res.status(400).send(
+          `Geração de PDF bloqueada: existem ${pendentes.length} vídeo(s) em LIBRAS aguardando tradução oficial do intérprete no Painel do Coordenador.`
+        );
+      }
+    }
 
     const mensagensConversa = (mensagens || []).filter(
       m => m.remetente === "ia" || m.remetente === "aluno"
@@ -352,6 +393,9 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
     doc.text(`CPF: ${aluno.cpf}`);
     doc.text(`Turma: ${form.turma || "Não informada"}`);
     doc.text(`Etapa: ${form.segmento}`);
+    if (aluno.tipo_deficiencia && aluno.tipo_deficiencia !== "Nenhuma") {
+      doc.text(`Acessibilidade / PcD: ${aluno.tipo_deficiencia}`);
+    }
     doc.text(`Status: ${form.status === "concluido" ? "Concluído" : "Em andamento"}`);
     doc.moveDown();
 
@@ -518,7 +562,6 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
             if (aguardandoExplicacao && questaoOficialAtual) {
               aguardandoExplicacao = false;
             } else if (parAtual && parAtual.respostas.length > 0 && !textoLimpo.includes('"')) {
-              // Mantém vinculada à mesma Questão Oficial durante pergunta de sondagem investigativa
             } else {
               questaoOficialAtual = textoLimpo;
               parAtual = null;
