@@ -47,30 +47,43 @@ router.get("/alunos", async (req, res, next) => {
     const { data: formularios, error: errF } = await supabase
       .from("formularios")
       .select("aluno_id, turma, segmento, id, status")
-      .order("id", { ascending: false });
+      .order("id", { ascending: false })
+      .limit(10000);
 
     if (errF) throw errF;
 
-    const { data: todasMensagens } = await supabase
+    // Busca apenas os registros de vídeo LIBRAS (evita o limite de 1.000 linhas das mensagens gerais do Supabase)
+    const { data: msgsLibras, error: errL } = await supabase
       .from("mensagens_chat")
-      .select("formulario_id, remetente, texto");
+      .select("formulario_id, texto")
+      .eq("remetente", "video_libras")
+      .limit(10000);
+
+    if (errL) throw errL;
+
+    // Busca os formulários que possuem alguma mensagem para identificar o formulário ativo
+    const { data: msgsForms } = await supabase
+      .from("mensagens_chat")
+      .select("formulario_id")
+      .limit(50000);
 
     const contagemMsgsPorForm = {};
+    (msgsForms || []).forEach(m => {
+      contagemMsgsPorForm[m.formulario_id] = (contagemMsgsPorForm[m.formulario_id] || 0) + 1;
+    });
+
     const totalLibrasPorForm = {};
     const pendentesLibrasPorForm = {};
 
-    (todasMensagens || []).forEach(m => {
-      contagemMsgsPorForm[m.formulario_id] = (contagemMsgsPorForm[m.formulario_id] || 0) + 1;
-      if (m.remetente === "video_libras") {
-        totalLibrasPorForm[m.formulario_id] = (totalLibrasPorForm[m.formulario_id] || 0) + 1;
-        let traduzido = false;
-        try {
-          const parsed = JSON.parse(m.texto);
-          traduzido = Boolean(parsed.traducao_interprete && parsed.traducao_interprete.trim());
-        } catch (e) {}
-        if (!traduzido) {
-          pendentesLibrasPorForm[m.formulario_id] = (pendentesLibrasPorForm[m.formulario_id] || 0) + 1;
-        }
+    (msgsLibras || []).forEach(m => {
+      totalLibrasPorForm[m.formulario_id] = (totalLibrasPorForm[m.formulario_id] || 0) + 1;
+      let traduzido = false;
+      try {
+        const parsed = JSON.parse(m.texto);
+        traduzido = Boolean(parsed.traducao_interprete && parsed.traducao_interprete.trim());
+      } catch (e) {}
+      if (!traduzido) {
+        pendentesLibrasPorForm[m.formulario_id] = (pendentesLibrasPorForm[m.formulario_id] || 0) + 1;
       }
     });
 
