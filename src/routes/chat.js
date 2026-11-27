@@ -1,7 +1,26 @@
+// src/routes/chat.js
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
 
 const router = Router();
+
+async function verificarBloqueioPorFormulario(formularioId) {
+  const { data: form } = await supabase
+    .from("formularios")
+    .select("aluno_id")
+    .eq("id", formularioId)
+    .maybeSingle();
+
+  if (!form || !form.aluno_id) return false;
+
+  const { data: aluno } = await supabase
+    .from("alunos")
+    .select("acesso_bloqueado")
+    .eq("id", form.aluno_id)
+    .maybeSingle();
+
+  return Boolean(aluno && aluno.acesso_bloqueado);
+}
 
 // POST /api/chat/salvar - Salva uma mensagem (aluno ou ia)
 router.post("/salvar", async (req, res, next) => {
@@ -10,6 +29,14 @@ router.post("/salvar", async (req, res, next) => {
     
     if (!formulario_id || !remetente || !texto) {
       return res.status(400).json({ ok: false, mensagem: "Dados incompletos" });
+    }
+
+    if (await verificarBloqueioPorFormulario(formulario_id)) {
+      return res.status(403).json({
+        ok: false,
+        bloqueado: true,
+        mensagem: "Seu acesso ao chat foi bloqueado pelo coordenador."
+      });
     }
 
     const { data, error } = await supabase
@@ -26,16 +53,25 @@ router.post("/salvar", async (req, res, next) => {
 // GET /api/chat/:formulario_id - Busca o histórico completo do chat
 router.get("/:formulario_id", async (req, res, next) => {
   try {
+    if (await verificarBloqueioPorFormulario(req.params.formulario_id)) {
+      return res.status(403).json({
+        ok: false,
+        bloqueado: true,
+        mensagem: "Seu acesso ao chat está bloqueado pelo coordenador."
+      });
+    }
+
     const { data, error } = await supabase
       .from("mensagens_chat")
       .select("*")
       .eq("formulario_id", req.params.formulario_id)
-      .order("created_at", { ascending: true });
+      .order("id", { ascending: true });
 
     if (error) throw error;
     res.json({ ok: true, mensagens: data });
   } catch (e) { next(e); }
 });
+
 // Salvar snapshot de autenticidade a cada mudança de formulário (autorizado pelo aluno)
 router.post("/snapshot", async (req, res, next) => {
   try {
@@ -61,4 +97,5 @@ router.post("/snapshot", async (req, res, next) => {
     next(e);
   }
 });
+
 export default router;
