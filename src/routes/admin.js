@@ -135,16 +135,26 @@ router.get("/alunos/:id/relatorio", async (req, res, next) => {
 router.get("/alunos/:id/videos-libras", async (req, res, next) => {
   try {
     const { id } = req.params;
-    const form = await buscarFormularioPrincipalDoAluno(id);
 
-    if (!form) return res.json({ ok: true, videos: [] });
+    const { data: listaForms, error: errF } = await supabase
+      .from("formularios")
+      .select("id")
+      .eq("aluno_id", id)
+      .order("id", { ascending: false });
+
+    if (errF) throw errF;
+    if (!listaForms || listaForms.length === 0) {
+      return res.json({ ok: true, videos: [] });
+    }
+
+    const idsFormularios = listaForms.map(f => f.id);
 
     const { data: registros, error: errM } = await supabase
       .from("mensagens_chat")
       .select("*")
-      .eq("formulario_id", form.id)
+      .in("formulario_id", idsFormularios)
       .eq("remetente", "video_libras")
-      .order("id");
+      .order("id", { ascending: true });
 
     if (errM) throw errM;
 
@@ -153,6 +163,7 @@ router.get("/alunos/:id/videos-libras", async (req, res, next) => {
         const parsed = JSON.parse(r.texto);
         return {
           id: r.id,
+          formulario_id: r.formulario_id,
           aba: Number(r.aba) || 1,
           duracao_segundos: parsed.duracao_segundos || 0,
           data_hora: parsed.data_hora || null,
@@ -166,7 +177,8 @@ router.get("/alunos/:id/videos-libras", async (req, res, next) => {
       }
     }).filter(Boolean);
 
-    res.json({ ok: true, videos, formulario_id: form.id });
+    res.set("Cache-Control", "no-store");
+    res.json({ ok: true, videos });
   } catch (e) { next(e); }
 });
 
