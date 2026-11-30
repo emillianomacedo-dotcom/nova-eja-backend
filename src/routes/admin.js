@@ -500,16 +500,12 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
     };
 
     const extrairCompetenciasEHabilidades = (matriz, area) => {
-      const matrizNormalizada = matriz.replace(/
-/g, '
-').replace(//g, '
-');
-      const regexArea = new RegExp(`(?:\[${area}\]|${area}\s*\n)([\s\S]*?)(?=\[|$)`, 'i');
+      const matrizNormalizada = matriz.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+      const regexArea = new RegExp(`(?:\\[${area}\\]|${area}\\s*\\n)([\\s\\S]*?)(?=\\[|$)`, 'i');
       const match = matrizNormalizada.match(regexArea);
       if (!match) return [];
 
-      const linhas = match[1].split('
-').map(l => l.trim()).filter(l => l);
+      const linhas = match[1].split('\n').map(l => l.trim()).filter(l => l);
       const competencias = [];
       let competenciaAtual = null;
 
@@ -692,7 +688,8 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
           } else {
             const matrizNormalizada = matrizCompleta.replace(/
 /g, '
-').replace(//g, '
+').replace(/
+/g, '
 ');
             const regexArea = new RegExp(`(?:\[${areaNome}\]|${areaNome}\s*\n)([\s\S]*?)(?=\[|$)`, 'i');
             const match = matrizNormalizada.match(regexArea);
