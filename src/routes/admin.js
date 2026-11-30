@@ -589,13 +589,13 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
             // Detecta se a IA pediu sondagem e emendou uma nova questão oficial no mesmo turno
             const matchEmenda = textoLimpo.match(/(?:após\s+ess[ae]\s+(?:resposta|reflexão)|respondendo\s+a\s+isso)[^"]*(["“][\s\S]+["”])/i);
 
-            // Reconhece nova questão oficial mesmo quando a IA omitir as aspas
+// Reconhece nova questão oficial mesmo quando a IA omitir as aspas ou parafrasear
             const pareceQuestaoOficial =
               teveAvisoAjuda ||
               textoLimpo.includes('"') ||
               textoLimpo.includes('“') ||
               /sou capaz de\b/i.test(textoLimpo) ||
-              /^(de onde venho|quem sou|estou aqui porque|como serei|tenho dúvidas sobre|para mim, reconhecimento|o que eu mais gosto|o que não gosto|se eu tivesse mais tempo|gasto a maior parte|você participa de alguma|o que aprendi e conservo|exerço alguma|participo de modo|ajudo no diálogo|participo de questões|colaboro na defesa|assumo responsabilidades|participo de iniciativas|coordeno projetos|adapto-me a situações|tento compreender|relaciono-me no trabalho|cumpro as regras|recorro a instituições|sou sindicalizado|trabalho em equipe)/i.test(textoLimpo);
+              (i !== 4 && /(?:^|\n|\.\s+)(?:você\s+(?:já\s+precisou|compreende\s+que|consegue|sabe\s+como|já\s+teve|percebe\s+que|costuma)|o que eu mais gosto|o que não gosto|se eu tivesse mais tempo|gasto a maior parte|você participa de alguma|o que aprendi e conservo|exerço alguma|participo de modo|ajudo no diálogo|participo de questões|colaboro na defesa|assumo responsabilidades|participo de iniciativas|coordeno projetos|adapto-me a situações|tento compreender|relaciono-me no trabalho|cumpro as regras|recorro a instituições|sou sindicalizado|trabalho em equipe)/i.test(textoLimpo));
 
             const ehSondagemSimples =
               !matchEmenda &&
