@@ -164,7 +164,7 @@ router.get("/alunos/:id/relatorio", async (req, res, next) => {
       .map(m => ({
         ...m,
         texto: m.texto
-          .replace(/\*?\(se você não entendeu ou necessita de uma explicação mais detalhada, clique no botão \?\)\*?/gi, "")
+          .replace(/\*?\([^)]*clique no botão\s*\?\)\*?/gi, "")
           .trim()
       }));
 
@@ -217,7 +217,7 @@ router.get("/alunos/:id/videos-libras", async (req, res, next) => {
           ) {
             perguntaIA = anterior.texto
               .replace(/\[MATRIZ:.*?\]|\[FIM_FORMULARIO\]|\[FIM_BLOCO\]/g, "")
-              .replace(/\*?\(se você não entendeu ou necessita de uma explicação mais detalhada, clique no botão \?\)\*?/gi, "")
+              .replace(/\*?\([^)]*clique no botão\s*\?\)\*?/gi, "")
               .trim();
             break;
           }
@@ -500,12 +500,16 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
     };
 
     const extrairCompetenciasEHabilidades = (matriz, area) => {
-      const matrizNormalizada = matriz.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
-      const regexArea = new RegExp(`(?:\\[${area}\\]|${area}\\s*\\n)([\\s\\S]*?)(?=\\[|$)`, 'i');
+      const matrizNormalizada = matriz.replace(/
+/g, '
+').replace(//g, '
+');
+      const regexArea = new RegExp(`(?:\[${area}\]|${area}\s*\n)([\s\S]*?)(?=\[|$)`, 'i');
       const match = matrizNormalizada.match(regexArea);
       if (!match) return [];
 
-      const linhas = match[1].split('\n').map(l => l.trim()).filter(l => l);
+      const linhas = match[1].split('
+').map(l => l.trim()).filter(l => l);
       const competencias = [];
       let competenciaAtual = null;
 
@@ -568,34 +572,37 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
         let parAtual = null;
 
         formulariosAgrupados[i].forEach(msg => {
-          const teveAvisoAjuda = /\(se você não entendeu ou necessita de uma explicação mais detalhada, clique no botão \?\)/i.test(msg.texto);
+          const teveAvisoAjuda = /\([^)]*clique no botão\s*\?\)/i.test(msg.texto);
 
           const textoLimpo = msg.texto
             .replace(/\[MATRIZ:.*?\]|\[FIM_FORMULARIO\]|\[FIM_BLOCO\]/g, "")
-            .replace(/\*?\(se você não entendeu ou necessita de uma explicação mais detalhada, clique no botão \?\)\*?/gi, "")
+            .replace(/\*?\([^)]*clique no botão\s*\?\)\*?/gi, "")
             .trim();
           if (!textoLimpo) return;
 
           if (msg.remetente === 'ia') {
             if (ehMensagemEncerramentoIA(msg.texto, textoLimpo)) {
-              // Só marca como concluído se o aluno já tiver respondido algo neste formulário;
-              // evita falso positivo caso a IA mencione "Formulário 4 concluído" na abertura do Formulário 5.
               if (paresQuestaoResposta.length > 0) {
                 formularioConcluidoNaConversa = true;
               }
               return;
             }
 
+            const ehSondagemExplicita = /^(para que (?:possamos|eu possa) registrar|poderia detalhar|pode dar um exemplo)/i.test(textoLimpo);
+
             // Detecta se a IA pediu sondagem e emendou uma nova questão oficial no mesmo turno
             const matchEmenda = textoLimpo.match(/(?:após\s+ess[ae]\s+(?:resposta|reflexão)|respondendo\s+a\s+isso)[^"]*(["“][\s\S]+["”])/i);
 
-// Reconhece nova questão oficial mesmo quando a IA omitir as aspas ou parafrasear
+            // Reconhece nova questão oficial mesmo quando a IA omitir as aspas ou parafrasear
             const pareceQuestaoOficial =
-              teveAvisoAjuda ||
-              textoLimpo.includes('"') ||
-              textoLimpo.includes('“') ||
-              /sou capaz de\b/i.test(textoLimpo) ||
-              (i !== 4 && /(?:^|\n|\.\s+)(?:você\s+(?:já\s+precisou|compreende\s+que|consegue|sabe\s+como|já\s+teve|percebe\s+que|costuma)|o que eu mais gosto|o que não gosto|se eu tivesse mais tempo|gasto a maior parte|você participa de alguma|o que aprendi e conservo|exerço alguma|participo de modo|ajudo no diálogo|participo de questões|colaboro na defesa|assumo responsabilidades|participo de iniciativas|coordeno projetos|adapto-me a situações|tento compreender|relaciono-me no trabalho|cumpro as regras|recorro a instituições|sou sindicalizado|trabalho em equipe)/i.test(textoLimpo));
+              !ehSondagemExplicita && (
+                teveAvisoAjuda ||
+                textoLimpo.includes('"') ||
+                textoLimpo.includes('“') ||
+                /sou capaz de/i.test(textoLimpo) ||
+                (i !== 4 && /(?:^|
+|\.\s+)(?:você\s+(?:já\s+precisou|compreende\s+que|consegue|sabe\s+como|já\s+teve|percebe\s+que|costuma)|o que eu mais gosto|o que não gosto|se eu tivesse mais tempo|gasto a maior parte|você participa de alguma|o que aprendi e conservo|exerço alguma|participo de modo|ajudo no diálogo|participo de questões|colaboro na defesa|assumo responsabilidades|participo de iniciativas|coordeno projetos|adapto-me a situações|tento compreender|relaciono-me no trabalho|cumpro as regras|recorro a instituições|sou sindicalizado|trabalho em equipe)/i.test(textoLimpo))
+              );
 
             const ehSondagemSimples =
               !matchEmenda &&
@@ -683,12 +690,16 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
               doc.moveDown(0.5);
             });
           } else {
-            const matrizNormalizada = matrizCompleta.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
-            const regexArea = new RegExp(`(?:\\[${areaNome}\\]|${areaNome}\\s*\\n)([\\s\\S]*?)(?=\\[|$)`, 'i');
+            const matrizNormalizada = matrizCompleta.replace(/
+/g, '
+').replace(//g, '
+');
+            const regexArea = new RegExp(`(?:\[${areaNome}\]|${areaNome}\s*\n)([\s\S]*?)(?=\[|$)`, 'i');
             const match = matrizNormalizada.match(regexArea);
 
             if (match) {
-              const linhas = match[1].split('\n').map(l => l.trim()).filter(l => l.startsWith('H'));
+              const linhas = match[1].split('
+').map(l => l.trim()).filter(l => l.startsWith('H'));
               if (linhas.length > 0) {
                 linhas.forEach(hab => {
                   const checkboxX = 50;
