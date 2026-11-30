@@ -595,9 +595,8 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
                 teveAvisoAjuda ||
                 textoLimpo.includes('"') ||
                 textoLimpo.includes('“') ||
-                /sou capaz de/i.test(textoLimpo) ||
-                (i !== 4 && /(?:^|
-|\.\s+)(?:você\s+(?:já\s+precisou|compreende\s+que|consegue|sabe\s+como|já\s+teve|percebe\s+que|costuma)|o que eu mais gosto|o que não gosto|se eu tivesse mais tempo|gasto a maior parte|você participa de alguma|o que aprendi e conservo|exerço alguma|participo de modo|ajudo no diálogo|participo de questões|colaboro na defesa|assumo responsabilidades|participo de iniciativas|coordeno projetos|adapto-me a situações|tento compreender|relaciono-me no trabalho|cumpro as regras|recorro a instituições|sou sindicalizado|trabalho em equipe)/i.test(textoLimpo))
+                /sou capaz de\b/i.test(textoLimpo) ||
+                (i !== 4 && /(?:^|\n|\.\s+)(?:você\s+(?:já\s+precisou|compreende\s+que|consegue|sabe\s+como|já\s+teve|percebe\s+que|costuma)|o que eu mais gosto|o que não gosto|se eu tivesse mais tempo|gasto a maior parte|você participa de alguma|o que aprendi e conservo|exerço alguma|participo de modo|ajudo no diálogo|participo de questões|colaboro na defesa|assumo responsabilidades|participo de iniciativas|coordeno projetos|adapto-me a situações|tento compreender|relaciono-me no trabalho|cumpro as regras|recorro a instituições|sou sindicalizado|trabalho em equipe)/i.test(textoLimpo))
               );
 
             const ehSondagemSimples =
@@ -686,17 +685,12 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
               doc.moveDown(0.5);
             });
           } else {
-            const matrizNormalizada = matrizCompleta.replace(/
-/g, '
-').replace(/
-/g, '
-');
-            const regexArea = new RegExp(`(?:\[${areaNome}\]|${areaNome}\s*\n)([\s\S]*?)(?=\[|$)`, 'i');
+            const matrizNormalizada = matrizCompleta.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+            const regexArea = new RegExp(`(?:\\[${areaNome}\\]|${areaNome}\\s*\\n)([\\s\\S]*?)(?=\\[|$)`, 'i');
             const match = matrizNormalizada.match(regexArea);
 
             if (match) {
-              const linhas = match[1].split('
-').map(l => l.trim()).filter(l => l.startsWith('H'));
+              const linhas = match[1].split('\n').map(l => l.trim()).filter(l => l.startsWith('H'));
               if (linhas.length > 0) {
                 linhas.forEach(hab => {
                   const checkboxX = 50;
