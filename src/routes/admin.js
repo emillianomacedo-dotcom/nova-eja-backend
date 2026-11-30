@@ -578,7 +578,11 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
 
           if (msg.remetente === 'ia') {
             if (ehMensagemEncerramentoIA(msg.texto, textoLimpo)) {
-              formularioConcluidoNaConversa = true;
+              // Só marca como concluído se o aluno já tiver respondido algo neste formulário;
+              // evita falso positivo caso a IA mencione "Formulário 4 concluído" na abertura do Formulário 5.
+              if (paresQuestaoResposta.length > 0) {
+                formularioConcluidoNaConversa = true;
+              }
               return;
             }
 
