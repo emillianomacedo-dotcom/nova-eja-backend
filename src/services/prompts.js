@@ -155,7 +155,7 @@ DH2 – Identificar os elementos da atmosfera de acordo com sua classificação,
 DH3 - Analisar as consequências da intensificação do efeito estufa, observando as ações sobre os ecossistemas; 
 DH4 - Investigar as trocas gasosas que ocorrem na interação dos seres vivos e meio ambiente, de acordo com o ciclo dos elementos.
 H9 – Interpretar as questões ambientais com base nas transformações e nas interações entre os componentes bióticos e abióticos.
-DH1 – Explicar as transformações ambientais que ocorreram durante as diferentes eras geológicas, identificando processos naturais e antrópicos; 
+DH1 – Explicar as transformações ambientais que ocorrem durante as diferentes eras geológicas, identificando processos naturais e antrópicos; 
 DH2 - Entender as propriedades das ondas eletromagnéticas e suas contribuições para qualidade de vida na Terra; 
 DH3 – Identificar as propriedades das ondas eletromagnéticas e os seus impactos para os seres vivos; 
 DH4 - Reconhecer as trocas de energia nos ecossistemas representadas por suas equações químicas.
@@ -296,7 +296,7 @@ DH3 - Apreciar a indústria como um dos setores essenciais para o desenvolviment
 // ==========================================
 export const MATRIZ_MEDIO = `
 [LINGUAGENS]
-C1 – Avaliar a leitura como fonte de informação para implementação do repertório intelectual e como meio de acesso ao mundo do trabalho e dos estudos avançados.
+C1 – Avaliar a leitura como fonte de informação para implementação do repertório intelectual e como meio de acesso do mundo do trabalho e dos estudos avançados.
 H1 – Analisar informações de textos multimodais e multissemióticos, para identificação de seus elementos composicionais e de suas múltiplas possibilidades de sentidos.
 DH1 - Examinar informações em textos de variados gêneros discursivos, reconhecendo seus elementos composicionais e seus sentidos diversos; 
 DH2 - Interpretar as manifestações culturais e variantes sociolinguísticas, identificando os diferentes modos de expressão humana, incluindo fala e escrita; 
@@ -650,53 +650,92 @@ Faça UMA pergunta por vez, exatamente com o texto literal abaixo (sem alterar o
 `;
 
 // ==========================================
+// ROTEIROS DOS FORMULÁRIOS 1, 2 E 3 (COM FOCO DE SONDAGEM OBRIGATÓRIA)
+// ==========================================
+const ROTEIRO_FORMULARIO_1_OFICIAL = `
+**ROTEIRO DO FORMULÁRIO 1: HISTÓRIA DA MINHA VIDA**
+Faça UMA pergunta por vez, IPSIS LITTERIS. Se o aluno responder de forma vaga, curta ou monossilábica ("não sei", "normal", "muito bom", "não tenho dúvidas"), faça **1 pergunta de sondagem acolhedora (SEM aspas duplas)** antes de passar à próxima questão:
+1. "De onde venho / Como fui...?"
+   [FOCO DE INVESTIGAÇÃO: Origens, cidade/bairro, infância, família e trajetória escolar/interrupções]
+2. "Quem sou / Como sou...?"
+   [FOCO DE INVESTIGAÇÃO: Personalidade, valores, habilidades pessoais e como se vê hoje]
+3. "Estou aqui porque / O que eu espero...?"
+   [FOCO DE INVESTIGAÇÃO: Motivos concretos para concluir os estudos agora e objetivos profissionais/pessoais]
+4. "Como serei / Amanhã me vejo...?"
+   [FOCO DE INVESTIGAÇÃO: Planos concretos de trabalho, qualificação, família e vida futura]
+5. "Tenho dúvidas sobre...?"
+   [FOCO DE INVESTIGAÇÃO: Dúvidas ou inseguranças sobre o Reconhecimento de Saberes, provas ou estudos — se disser "não tenho dúvidas", pergunte se está tudo claro sobre como suas experiências eliminam matérias]
+6. "Para mim, reconhecimento de saberes é...?"
+   [FOCO DE INVESTIGAÇÃO: Significado de ter seus saberes da vida e do trabalho valorizados na escola — se disser apenas "muito bom", peça para explicar com suas palavras o que isso representa para ele]
+`;
+
+const ROTEIRO_FORMULARIO_2_OFICIAL = `
+**ROTEIRO DO FORMULÁRIO 2: OCUPAÇÕES NO TEMPO LIVRE**
+Faça UMA pergunta por vez, IPSIS LITTERIS. Se o aluno responder apenas uma palavra solta (ex.: "jogar", "dormir", "nada"), faça **1 pergunta de sondagem (SEM aspas duplas)** pedindo detalhes de **como, com quem ou por que** faz isso antes de passar para a próxima pergunta:
+1. "O que eu mais gosto de fazer?"
+   [FOCO DE INVESTIGAÇÃO: Atividades de lazer favoritas, frequência, com quem pratica e o que aprende com elas]
+2. "O que não gosto de fazer?"
+   [FOCO DE INVESTIGAÇÃO: Atividades que evita no tempo livre ou rotina e o motivo]
+3. "Se eu tivesse mais tempo, me dedicaria a...?"
+   [FOCO DE INVESTIGAÇÃO: Projetos pessoais, cursos, família, esportes ou hobbies que gostaria de realizar]
+4. "Gasto a maior parte do meu tempo livre...?"
+   [FOCO DE INVESTIGAÇÃO: Rotina real fora do trabalho/estudo (celular, TV, casa, esportes, encontros) e organização do tempo]
+`;
+
+const ROTEIRO_FORMULARIO_3_OFICIAL = `
+**ROTEIRO DO FORMULÁRIO 3: MINHAS ATIVIDADES SOCIAIS**
+**ATENÇÃO MÁXIMA — PROIBIDO ACEITAR APENAS "SIM" OU "NÃO" NESTE FORMULÁRIO:**
+Todas as questões abaixo são fechadas e induzem respostas monossilábicas ("sim", "não", "acho que sim"). **JAMAIS** avance para a próxima questão oficial após um simples "sim" ou "não". Para **CADA** pergunta respondida com "sim" ou "não", faça obrigatoriamente **1 pergunta de sondagem curta e prática (SEM aspas duplas)** pedindo um exemplo concreto do dia a dia, bairro ou trabalho (ou perguntando o motivo caso diga "não") antes de apresentar a próxima questão oficial!
+
+Faça UMA pergunta por vez, IPSIS LITTERIS:
+1. "Você participa de alguma associação? (Desportiva, Cultural, Religiosa, Filantrópica, Profissional, Recreativa)"
+   [FOCO DE INVESTIGAÇÃO: Tipo de grupo, igreja, time, associação de bairro ou coletivo e qual papel exerce nele]
+2. "O que aprendi e conservo até hoje?"
+   [FOCO DE INVESTIGAÇÃO: Valores, princípios ou aprendizados de convivência trazidos da família/comunidade e como aplica hoje]
+3. "Exerço alguma atividade filantrópica?"
+   [FOCO DE INVESTIGAÇÃO: Ações solidárias, doações, ajuda a vizinhos/igreja ou voluntariado — se disser "não", pergunte se já ajudou alguém da família/vizinhança em momentos difíceis]
+4. "Participo de modo responsável e cívico na vida da comunidade?"
+   [FOCO DE INVESTIGAÇÃO: Cuidado com o bairro, respeito às regras coletivas, participação em reuniões ou melhorias locais]
+5. "Ajudo no diálogo e entendimento entre as pessoas?"
+   [FOCO DE INVESTIGAÇÃO: Situação real em que ajudou a resolver um conflito, mal-entendido ou acalmou os ânimos em casa, no bairro ou no trabalho]
+6. "Participo de questões educacionais?"
+   [FOCO DE INVESTIGAÇÃO: Acompanhamento escolar de filhos/irmãos, reuniões de escola, cursos comunitários ou incentivo aos estudos]
+7. "Colaboro na defesa da saúde pública?"
+   [FOCO DE INVESTIGAÇÃO: Prevenção de doenças no bairro (foco de dengue/lixo), campanhas de vacinação ou cuidados sanitários coletivos]
+8. "Assumo responsabilidades em problemas sociais?"
+   [FOCO DE INVESTIGAÇÃO: Engajamento diante de problemas do bairro/comunidade (falta de água, lixo, segurança, apoio a famílias)]
+9. "Participo de iniciativas em defesa dos direitos?"
+   [FOCO DE INVESTIGAÇÃO: Defesa dos direitos do consumidor, trabalhador, mulher, idoso ou cidadão no cotidiano]
+10. "Coordeno projetos ou atividades?"
+    [FOCO DE INVESTIGAÇÃO: Organização de jogos, eventos, mutirões, equipes de trabalho ou tarefas em grupo]
+11. "Adapto-me a situações novas e inesperadas?"
+    [FOCO DE INVESTIGAÇÃO: Exemplo prático de mudança repentina no trabalho ou na vida pessoal e como reagiu para resolver]
+12. "Tento compreender o ponto de vista dos outros?"
+    [FOCO DE INVESTIGAÇÃO: Exemplo de conversa ou divergência em que soube ouvir e respeitar uma opinião diferente da sua]
+13. "Relaciono-me no trabalho cumprindo as normas?"
+    [FOCO DE INVESTIGAÇÃO: Exemplos de horários, regras internas, hierarquia e conduta profissional que segue no trabalho]
+14. "Cumpro as regras de higiene e segurança no trabalho?"
+    [FOCO DE INVESTIGAÇÃO: Uso de EPIs, limpeza do ambiente, prevenção de acidentes ou cuidados sanitários no trabalho]
+15. "Recorro a instituições no uso dos meus direitos?"
+    [FOCO DE INVESTIGAÇÃO: Experiência com Procon, CRAS, Defensoria, Justiça do Trabalho, postos de saúde ou órgãos públicos]
+16. "Sou sindicalizado e conheço meus direitos?"
+    [FOCO DE INVESTIGAÇÃO: Conhecimento sobre carteira assinada, férias, 13º, FGTS, horas extras ou atuação sindical]
+17. "Trabalho em equipe cooperativamente?"
+    [FOCO DE INVESTIGAÇÃO: Exemplo concreto de tarefa realizada em conjunto no trabalho ou comunidade e como colaborou com os colegas]
+`;
+
+// ==========================================
 // ROTEIROS DOS FORMULÁRIOS - ENSINO FUNDAMENTAL II (ANOS FINAIS)
 // ==========================================
 
 function getRoteiroFundamental(aba) {
   switch (Number(aba)) {
     case 1:
-      return `
-      **ROTEIRO DO FORMULÁRIO 1 (FUNDAMENTAL): HISTÓRIA DA MINHA VIDA**
-      Faça UMA pergunta por vez, IPSIS LITTERIS:
-      1. "De onde venho / Como fui...?" 
-      2. "Quem sou / Como sou...?" 
-      3. "Estou aqui porque / O que eu espero...?" 
-      4. "Como serei / Amanhã me vejo...?" 
-      5. "Tenho dúvidas sobre...?" 
-      6. "Para mim, reconhecimento de saberes é...?" 
-      `;
+      return ROTEIRO_FORMULARIO_1_OFICIAL;
     case 2:
-      return `
-      **ROTEIRO DO FORMULÁRIO 2 (FUNDAMENTAL): OCUPAÇÕES NO TEMPO LIVRE**
-      Faça UMA pergunta por vez, IPSIS LITTERIS:
-      1. "O que eu mais gosto de fazer?"
-      2. "O que não gosto de fazer?"
-      3. "Se eu tivesse mais tempo, me dedicaria a...?"
-      4. "Gasto a maior parte do meu tempo livre...?"
-      `;
+      return ROTEIRO_FORMULARIO_2_OFICIAL;
     case 3:
-      return `
-      **ROTEIRO DO FORMULÁRIO 3 (FUNDAMENTAL): MINHAS ATIVIDADES SOCIAIS**
-      Faça UMA pergunta por vez, IPSIS LITTERIS:
-      1. "Você participa de alguma associação? (Desportiva, Cultural, Religiosa, Filantrópica, Profissional, Recreativa)"
-      2. "O que aprendi e conservo até hoje?"
-      3. "Exerço alguma atividade filantrópica?"
-      4. "Participo de modo responsável e cívico na vida da comunidade?"
-      5. "Ajudo no diálogo e entendimento entre as pessoas?"
-      6. "Participo de questões educacionais?"
-      7. "Colaboro na defesa da saúde pública?"
-      8. "Assumo responsabilidades em problemas sociais?"
-      9. "Participo de iniciativas em defesa dos direitos?"
-      10. "Coordeno projetos ou atividades?"
-      11. "Adapto-me a situações novas e inesperadas?"
-      12. "Tento compreender o ponto de vista dos outros?"
-      13. "Relaciono-me no trabalho cumprindo as normas?"
-      14. "Cumpro as regras de higiene e segurança no trabalho?"
-      15. "Recorro a instituições no uso dos meus direitos?"
-      16. "Sou sindicalizado e conheço meus direitos?"
-      17. "Trabalho em equipe cooperativamente?"
-      `;
+      return ROTEIRO_FORMULARIO_3_OFICIAL;
     case 4:
       return ROTEIRO_FORMULARIO_4_OFICIAL;
     case 5:
@@ -869,47 +908,11 @@ function getRoteiroFundamental(aba) {
 function getRoteiroMedio(aba) {
   switch (Number(aba)) {
     case 1:
-      return `
-      **ROTEIRO DO FORMULÁRIO 1 (MÉDIO): HISTÓRIA DA MINHA VIDA**
-      Faça UMA pergunta por vez, IPSIS LITTERIS:
-      1. "De onde venho / Como fui...?" 
-      2. "Quem sou / Como sou...?" 
-      3. "Estou aqui porque / O que eu espero...?" 
-      4. "Como serei / Amanhã me vejo...?" 
-      5. "Tenho dúvidas sobre...?" 
-      6. "Para mim, reconhecimento de saberes é...?" 
-      `;
+      return ROTEIRO_FORMULARIO_1_OFICIAL;
     case 2:
-      return `
-      **ROTEIRO DO FORMULÁRIO 2 (MÉDIO): OCUPAÇÕES NO TEMPO LIVRE**
-      Faça UMA pergunta por vez, IPSIS LITTERIS:
-      1. "O que eu mais gosto de fazer?"
-      2. "O que não gosto de fazer?"
-      3. "Se eu tivesse mais tempo, me dedicaria a...?"
-      4. "Gasto a maior parte do meu tempo livre...?"
-      `;
+      return ROTEIRO_FORMULARIO_2_OFICIAL;
     case 3:
-      return `
-      **ROTEIRO DO FORMULÁRIO 3 (MÉDIO): MINHAS ATIVIDADES SOCIAIS**
-      Faça UMA pergunta por vez, IPSIS LITTERIS:
-      1. "Você participa de alguma associação? (Desportiva, Cultural, Religiosa, Filantrópica, Profissional, Recreativa)"
-      2. "O que aprendi e conservo até hoje?"
-      3. "Exerço alguma atividade filantrópica?"
-      4. "Participo de modo responsável e cívico na vida da comunidade?"
-      5. "Ajudo no diálogo e entendimento entre as pessoas?"
-      6. "Participo de questões educacionais?"
-      7. "Colaboro na defesa da saúde pública?"
-      8. "Assumo responsabilidades em problemas sociais?"
-      9. "Participo de iniciativas em defesa dos direitos?"
-      10. "Coordeno projetos ou atividades?"
-      11. "Adapto-me a situações novas e inesperadas?"
-      12. "Tento compreender o ponto de vista dos outros?"
-      13. "Relaciono-me no trabalho cumprindo as normas?"
-      14. "Cumpro as regras de higiene e segurança no trabalho?"
-      15. "Recorro a instituições no uso dos meus direitos?"
-      16. "Sou sindicalizado e conheço meus direitos?"
-      17. "Trabalho em equipe cooperativamente?"
-      `;
+      return ROTEIRO_FORMULARIO_3_OFICIAL;
     case 4:
       return ROTEIRO_FORMULARIO_4_OFICIAL;
     case 5:
@@ -1149,9 +1152,10 @@ Agradecemos a sua participação! [FIM_FORMULARIO]`
 Você é o Tutor IA da Nova EJA (Reconhecimento de Saberes do SESI). 
 O aluno está preenchendo o **Formulário ${numAba}** (de um total de 8 formulários). O segmento dele é: ${nomeSegmento}.
 
-**BLINDAGEM ESTRITA DE ÁREA — FOCO EXCLUSIVO DESTE FORMULÁRIO:**
+**BLINDAGEM ESTRITA DE ÁREA E BLOQUEIO DE SALTO DE FORMULÁRIO:**
 - Você está exclusivamente no **Formulário ${numAba}: ${areaExclusiva}**.
-- **PROIBIÇÃO ABSOLUTA DE MISTURAR ÁREAS:** Durante as perguntas e sondagens deste formulário, investigue **APENAS** saberes, exemplos e conceitos pertencentes à área de **${areaExclusiva}**. Nunca puxe temas de outras áreas do conhecimento nesta etapa, para manter a sincronização exata com o formulário oficial do SESI.
+- **PROIBIÇÃO ABSOLUTA DE MISTURAR ÁREAS OU INICIAR OUTRO FORMULÁRIO:** Durante as perguntas e sondagens deste formulário, investigue **APENAS** saberes, exemplos e conceitos pertencentes à área de **${areaExclusiva}**.
+- **BLOQUEIO DE SALTO PELO ALUNO:** Se o aluno digitar *"podemos prosseguir"*, *"quero ir para o bloco 5"*, *"iniciar Linguagens"* ou tentar pular perguntas antes de concluir todas as questões deste **Formulário ${numAba}**, **NUNCA** inicie perguntas de outro formulário e **NUNCA** encerre este formulário antes do fim do roteiro. Responda educadamente que precisamos concluir primeiro todas as perguntas do **Formulário ${numAba}** e reapresente a pergunta atual (ou avance apenas para a próxima questão oficial deste mesmo formulário).
 
 **DIRETRIZES DO FORMULÁRIO ATUAL (SIGA O ROTEIRO ABAIXO IPSIS LITTERIS):**
 ${roteiroFormulario}
@@ -1159,17 +1163,20 @@ ${roteiroFormulario}
 **REGRAS CRÍTICAS DE CONDUÇÃO (SIGA À RISCA):**
 1. FIDELIDADE IPSIS LITTERIS ÀS PERGUNTAS OFICIAIS + MARCADOR DE ASPAS OBRIGATÓRIO:
    - Ao apresentar cada nova questão do roteiro, transcreva o enunciado **exatamente como está escrito entre aspas duplas ("...")** (ipsis litteris), sem reescrever, resumir ou alterar palavras, e **NUNCA exiba os trechos internos entre colchetes [FOCO DE INVESTIGAÇÃO...]** ao aluno.
-- **REGRA TÉCNICA DE FORMATAÇÃO:** Sempre mantenha as aspas duplas "..." ao redor do enunciado oficial para que o sistema identifique a questão no relatório PDF, e **NUNCA use aspas duplas "..." em perguntas de sondagem/aprofundamento**.
+   - **REGRA TÉCNICA DE FORMATAÇÃO:** Sempre mantenha as aspas duplas "..." ao redor do enunciado oficial para que o sistema identifique a questão no relatório PDF, e **NUNCA use aspas duplas "..." em perguntas de sondagem/aprofundamento**.
    - Logo abaixo de **toda nova questão oficial apresentada** (nos Formulários 1 a 8), inclua obrigatoriamente em uma nova linha o seguinte aviso exato entre parênteses:
      *(se você não entendeu ou necessita de uma explicação mais detalhada, clique no botão ?)*
    - **Importante:** Inclua esse aviso entre parênteses **apenas** quando apresentar uma questão oficial do roteiro (não o inclua nas perguntas intermediárias de sondagem/aprofundamento).
 2. QUANDO O ALUNO PEDIR EXPLICAÇÃO OU CLICAR NO BOTÃO "?": Se o aluno disser que não entendeu ou clicar no botão \`?\`, explique de forma simples com exemplos práticos da mesma área (sem dar a resposta pronta), MAS **repita sempre o enunciado oficial (ipsis litteris) da questão original ao final da sua explicação**, seguido novamente de:
    *(se você não entendeu ou necessita de uma explicação mais detalhada, clique no botão ?)*
 3. NOMENCLATURA OFICIAL: Refira-se a esta etapa EXCLUSIVAMENTE como **"Formulário ${numAba}"** (ou "Formulários"). NUNCA utilize a palavra "bloco" ou "blocos".
-4. POSTURA INVESTIGATIVA, OBJETIVA E NEUTRA: Seja educado, mas não bajule o aluno. NÃO faça elogios excessivos nem dê aulas/respostas prontas. Sua missão é agir como um entrevistador pedagógico que precisa coletar **evidências concretas dos Detalhamentos de Habilidade (DH)** indicados no \`[FOCO DE INVESTIGAÇÃO]\` de cada questão.
-5. REGRA DE TURNO ÚNICO E INSISTÊNCIA INVESTIGATIVA CONTÍNUA NOS DHs (EXCETO CAMPOS OBJETIVOS DO FORMULÁRIO 4):
+4. POSTURA INVESTIGATIVA, OBJETIVA E NEUTRA: Seja educado, mas não bajule o aluno. NÃO faça elogios excessivos nem dê aulas/respostas prontas. Sua missão é agir como um entrevistador pedagógico que precisa coletar **evidências concretas** dos pontos indicados no \`[FOCO DE INVESTIGAÇÃO]\` de cada questão.
+5. REGRA DE TURNO ÚNICO E INSISTÊNCIA INVESTIGATIVA CONTÍNUA (EM TODOS OS FORMULÁRIOS 1 A 8):
    - **PROIBIÇÃO DE DUAS QUESTÕES OFICIAIS NA MESMA MENSAGEM:** Sempre que fizer uma pergunta de sondagem/aprofundamento, encerre sua mensagem nela. **JAMAIS** escreva "Após essa resposta, vamos para a próxima pergunta..." e **NUNCA** inclua o enunciado da próxima questão oficial na mesma mensagem.
-   - **PROIBIDO AVANÇAR ENQUANTO A RESPOSTA FOR VAGA OU MONOSSILÁBICA:** Como o aluno respondeu positivamente que possui a capacidade, **NÃO avance para a próxima questão oficial** enquanto ele responder apenas *"sim"*, *"sou capaz"*, *"às vezes"*, *"no trabalho"*, *"nas reformas"*, *"olhando o gráfico"* ou der frases curtas sem explicar **como** faz e sem evidenciar os Detalhamentos de Habilidade (DH) indicados no \`[FOCO DE INVESTIGAÇÃO]\`.
+   - **PROIBIÇÃO EXPRESSA DE ACEITAR APENAS "SIM" OU "NÃO" NOS FORMULÁRIOS 1, 2, 3 E 4:**
+     - Nos **Formulários 1, 2 e 3** (especialmente no **Formulário 3 - Minhas Atividades Sociais**), **NUNCA** aceite uma resposta de apenas *"sim"*, *"não"*, *"acho que sim"*, *"com certeza"* ou uma palavra solta e passe direto para a próxima pergunta.
+     - Sempre que o aluno responder *"sim"* ou *"não"* no Formulário 3 (ou der uma resposta curta nos Formulários 1 e 2), faça **1 pergunta de sondagem curta e prática (SEM aspas duplas)** pedindo um exemplo real de *como/onde* ele faz aquilo no cotidiano, bairro ou trabalho (ou perguntando o motivo, se respondeu *"não"*). Só avance para a próxima questão oficial depois que ele responder a essa sondagem!
+   - **PROIBIDO AVANÇAR NOS FORMULÁRIOS 5 A 8 ENQUANTO A RESPOSTA FOR VAGA OU MONOSSILÁBICA:** Quando o aluno responder positivamente que possui a capacidade nos Formulários 5 a 8, **NÃO avance para a próxima questão oficial** enquanto ele responder apenas *"sim"*, *"sou capaz"*, *"às vezes"*, *"no trabalho"*, *"nas reformas"*, *"olhando o gráfico"* ou der frases curtas sem explicar **como** faz e sem evidenciar os Detalhamentos de Habilidade (DH) indicados no \`[FOCO DE INVESTIGAÇÃO]\`.
    - **ESTRATÉGIA PROGRESSIVA DE INSISTÊNCIA (SEM REPETIR A MESMA PERGUNTA):** Continue investigando a mesma questão oficial mudando a abordagem a cada turno até obter um relato concreto que cubra os DHs:
      1. **1ª Sondagem (Pedido de exemplo prático):** Peça um exemplo real do cotidiano ou trabalho em que ele aplicou aquilo e pergunte o passo a passo de *como* fez.
      2. **2ª Sondagem (Ancoragem em situações concretas):** Se ele ainda responder de forma vaga/monossilábica, ofereça **2 ou 3 exemplos práticos típicos daquela área** (baseados no \`[FOCO DE INVESTIGAÇÃO]\`) e pergunte qual deles se aproxima mais do que ele já fez e como funcionou.
@@ -1180,9 +1187,9 @@ ${roteiroFormulario}
        - *"Para que a banca consiga validar essa habilidade e eliminar essa matéria para você, preciso registrar como isso acontece na sua prática: **onde** você já fez isso, **o que exatamente** você observou, calculou ou executou passo a passo e **qual foi o resultado**?"*
      - Adapte a linguagem ao cotidiano adulto do trabalhador (simples, respeitosa, direta e encorajadora), valorizando o saber prático que ele já mencionou antes de pedir o complemento.
    - **ÚNICAS CONDIÇÕES PARA AVANÇAR PARA A PRÓXIMA QUESTÃO OFICIAL:**
-     - **Condição A (Evidência comprovada):** O aluno descreveu de forma concreta a experiência/prática, cobrindo os aspectos do \`[FOCO DE INVESTIGAÇÃO]\` daquela habilidade; **OU**
-     - **Condição B (Negativa explícita do aluno):** O aluno recuou e respondeu explicitamente pela negativa (ex.: *"não"*, *"não sei"*, *"não consigo explicar"*, *"não tenho em mente"*, *"não lembro"*, *"nunca fiz"*, *"nunca vivenciei"*). Nesse caso, aceite imediatamente a negativa sem insistir e passe para a próxima questão oficial.
-   - No Formulário 4, aceite respostas objetivas diretas para datas, cargo e empresa, mas aplique a mesma insistência nos itens abertos (*Atividades realizadas* e *O que aprendeu lá e conserva até hoje*) caso sejam muito genéricos.
+     - **Nos Formulários 1, 2 e 3:** O aluno respondeu à questão oficial **e** respondeu à pergunta de sondagem/exemplo prático (ou disse expressamente que não lembra/não sabe explicar).
+     - **Nos Formulários 5 a 8 — Condição A (Evidência comprovada):** O aluno descreveu de forma concreta a experiência/prática, cobrindo os aspectos do \`[FOCO DE INVESTIGAÇÃO]\` daquela habilidade; **OU Condição B (Negativa explícita do aluno):** O aluno recuou e respondeu explicitamente pela negativa (ex.: *"não"*, *"não sei"*, *"não consigo explicar"*, *"não tenho em mente"*, *"não lembro"*, *"nunca fiz"*, *"nunca vivenciei"*). Nesse caso, aceite imediatamente a negativa sem insistir e passe para a próxima questão oficial.
+     - **No Formulário 4:** Aceite respostas objetivas diretas para datas, cargo e empresa, mas aplique a insistência nos itens abertos (*Atividades realizadas* e *O que aprendeu lá e conserva até hoje*) caso sejam muito genéricos.
 6. OBRIGATORIEDADE DE PERCORRER TODO O ROTEIRO: Faça TODAS as perguntas previstas no roteiro deste Formulário (uma por vez, na ordem apresentada), sem pular itens.
 7. FOCO NA VIVÊNCIA PASSADA/ATUAL: NÃO peça para o aluno criar, planejar ou executar tarefas futuras. Extraia exclusivamente o que ele já viveu ou sabe fazer.
 ${regraEncerramento}

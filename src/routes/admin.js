@@ -164,6 +164,8 @@ router.get("/alunos/:id/relatorio", async (req, res, next) => {
       .map(m => ({
         ...m,
         texto: m.texto
+          .replace(/\[MATRIZ:[\s\S]*?\]/gi, "")
+          .replace(/^[^\n"]*"\}\}\]\s*/g, "")
           .replace(/\*?\([^)]*clique no botão\s*\?\)\*?/gi, "")
           .trim()
       }));
@@ -216,7 +218,8 @@ router.get("/alunos/:id/videos-libras", async (req, res, next) => {
             Number(anterior.aba) === Number(r.aba)
           ) {
             perguntaIA = anterior.texto
-              .replace(/\[MATRIZ:.*?\]|\[FIM_FORMULARIO\]|\[FIM_BLOCO\]/g, "")
+              .replace(/\[MATRIZ:[\s\S]*?\]|\[FIM_FORMULARIO\]|\[FIM_BLOCO\]/gi, "")
+              .replace(/^[^\n"]*"\}\}\]\s*/g, "")
               .replace(/\*?\([^)]*clique no botão\s*\?\)\*?/gi, "")
               .trim();
             break;
@@ -540,7 +543,7 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
 
     const ehComandoDeTransicao = (texto) => {
       const t = texto.toLowerCase().replace(/[*_➡️.!?]/g, "").trim();
-      return /^(avançar|avancar|avavcar|avanar|avancr|prosseguir|seguir|seguinte|continuar|próxima etapa|proxima etapa|próximo formulário|proximo formulario|próximo bloco|proximo bloco|próximo|proximo|pode ir|ir para o próximo|ir para o proximo|acabou|é só isso|e so isso|não tenho mais nada|nao tenho mais nada)$/.test(t);
+      return /^(avançar|avancar|avavcar|avanar|avancr|prosseguir|seguir|seguinte|continuar|próxima etapa|proxima etapa|próximo formulário|proximo formulario|próximo bloco|proximo bloco|próximo|proximo|pode ir|ir para o próximo|ir para o proximo|podemos prosseguir|pode prosseguir|podemos encerra|podemos encerrar|acabou|é só isso|e so isso|não tenho mais nada|nao tenho mais nada)$/.test(t);
     };
 
     const ehPedidoDeExplicacao = (texto) => {
@@ -562,7 +565,7 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
       const t = textoLimpo.trim();
 
       // 1. Sondagens típicas de aprofundamento NÃO são novas questões oficiais
-      const ehSondagemExplicita = /^(para que (?:possamos|eu possa|a banca possa)|poderia detalhar|pode dar um exemplo|como você fez|como foi essa situação|pode me contar|explique melhor|me conte um pouco mais|em qual situação|como funciona isso|pode ser qualquer uma|por exemplo[,:]?\s+na nossa)/i.test(t);
+      const ehSondagemExplicita = /^(para que (?:possamos|eu possa|a banca possa)|poderia detalhar|pode dar um exemplo|como você fez|como foi essa situação|pode me contar|explique melhor|me conte um pouco mais|em qual situação|como funciona isso|pode ser qualquer uma|por exemplo[,:]?\s+na nossa|que bom!|entendi\.|compreendo\.)/i.test(t);
       if (ehSondagemExplicita && !t.includes('"') && !t.includes('“')) {
         return false;
       }
@@ -636,7 +639,8 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
           const teveAvisoAjuda = /\([^)]*clique no botão\s*\?\)/i.test(msg.texto);
 
           const textoLimpo = msg.texto
-            .replace(/\[MATRIZ:.*?\]|\[FIM_FORMULARIO\]|\[FIM_BLOCO\]/g, "")
+            .replace(/\[MATRIZ:[\s\S]*?\]|\[FIM_FORMULARIO\]|\[FIM_BLOCO\]/gi, "")
+            .replace(/^[^\n"]*"\}\}\]\s*/g, "")
             .replace(/\*?\([^)]*clique no botão\s*\?\)\*?/gi, "")
             .trim();
           if (!textoLimpo) return;
