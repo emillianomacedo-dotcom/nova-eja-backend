@@ -572,14 +572,32 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
         return true;
       }
 
-      // 3. Padrões de questões oficiais dos Formulários 1, 2 e 3
-      if (abaNum === 1 && /(de onde|quem sou|como sou|estou aqui|o que eu espero|como serei|amanhã me vejo|tenho dúvidas|reconhecimento de saberes)/i.test(t)) {
+      // 3. Padrões de questões dos Formulários 1, 2, 3 e 4 (1ª e 2ª pessoas)
+      if (
+        abaNum === 1 &&
+        /(de onde|quem sou|quem é você|como sou|como você se|estou aqui|trouxe você até aqui|o que eu espero|o que você espera|como serei|amanhã me vejo|no futuro|tenho dúvidas|alguma dúvida|reconhecimento de saberes)/i.test(t)
+      ) {
         return true;
       }
-      if (abaNum === 2 && /(o que eu mais gosto|o que não gosto|se eu tivesse mais tempo|gasto a maior parte)/i.test(t)) {
+
+      if (
+        abaNum === 2 &&
+        /(o que eu mais gosto|o que você mais gosta|o que não gosto|o que você não gosta|se eu tivesse mais tempo|se você tivesse mais tempo|gasto a maior parte|gasta a maior parte)/i.test(t)
+      ) {
         return true;
       }
-      if (abaNum === 3 && /(você participa|o que aprendi|exerço alguma|participo de modo|ajudo no diálogo|participo de questões|colaboro na defesa|assumo responsabilidades|participo de iniciativas|coordeno projetos|adapto-me|tento compreender|relaciono-me no trabalho|cumpro as regras|recorro a instituições|sou sindicalizado|trabalho em equipe)/i.test(t)) {
+
+      if (
+        abaNum === 3 &&
+        /(você participa|o que aprendi|exerço alguma|participo de modo|ajudo no diálogo|participo de questões|colaboro na defesa|assumo responsabilidades|participo de iniciativas|coordeno projetos|adapto-me|tento compreender|relaciono-me no trabalho|cumpro as regras|recorro a instituições|sou sindicalizado|trabalho em equipe)/i.test(t)
+      ) {
+        return true;
+      }
+
+      if (
+        abaNum === 4 &&
+        /(tem experiência profissional|onde você já trabalhou|data de entrada|profissão|empresa|atividades realizadas|rotina|principais tarefas|satisfação|satisfeito|insatisfação|insatisfeito|o que aprendeu|conserva até hoje|mais algum registro|outra experiência)/i.test(t)
+      ) {
         return true;
       }
 
