@@ -562,7 +562,7 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
       const t = textoLimpo.trim();
 
       // 1. Sondagens típicas de aprofundamento NÃO são novas questões oficiais
-      const ehSondagemExplicita = /^(para que (?:possamos|eu possa|a banca possa)|poderia detalhar|pode dar um exemplo|como você fez|como foi essa situação|pode me contar|explique melhor|me conte um pouco mais|em qual situação|como funciona isso)/i.test(t);
+      const ehSondagemExplicita = /^(para que (?:possamos|eu possa|a banca possa)|poderia detalhar|pode dar um exemplo|como você fez|como foi essa situação|pode me contar|explique melhor|me conte um pouco mais|em qual situação|como funciona isso|pode ser qualquer uma|por exemplo[,:]?\s+na nossa)/i.test(t);
       if (ehSondagemExplicita && !t.includes('"') && !t.includes('“')) {
         return false;
       }
@@ -583,8 +583,11 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
         return true;
       }
 
-      // 4. Padrões dos Formulários 5 a 8 quando a IA inicia uma nova pergunta interrogativa de situação
-      if (abaNum >= 5 && /^(?:você\s+(?:já\s+precisou|compreende\s+que|costuma|consegue|sabe\s+como|já\s+teve|percebe\s+que|identifica|conhece)|para começarmos[,:]?\s+você)/i.test(t)) {
+      // 4. Padrões dos Formulários 5 a 8 quando a IA inicia qualquer nova pergunta do roteiro
+      if (
+        abaNum >= 5 &&
+        /^(?:para começarmos[,:]?\s+)?você\s+(?:já\s+|costuma\s+|compreende|consegue|sabe\s+como|percebe|identifica|conhece|apoia|relaciona|demonstra|entende|avalia|descreve|associa|explica|diferencia|reconhece|localiza)/i.test(t)
+      ) {
         return true;
       }
 
@@ -706,12 +709,16 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
               doc.moveDown(0.3);
 
               comp.habilidades.forEach(hab => {
+                if (doc.y > doc.page.height - 80) {
+                  doc.addPage();
+                }
                 const checkboxX = 50;
-                const checkboxY = doc.y;
+                const checkboxY = doc.y + 1;
 
-                doc.rect(checkboxX, checkboxY, 10, 10).stroke();
-                doc.fontSize(10).text(`  ${hab}`, checkboxX + 15, checkboxY - 2, { width: 500 });
-                doc.moveDown(0.8);
+                doc.rect(checkboxX, checkboxY, 9, 9).stroke();
+                doc.fontSize(10).text(hab, checkboxX + 16, doc.y, { width: 495 });
+                doc.x = 50;
+                doc.moveDown(0.4);
               });
               doc.moveDown(0.5);
             });
