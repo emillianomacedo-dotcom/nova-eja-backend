@@ -528,6 +528,11 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
         textoBruto.includes("[FIM_BLOCO]") ||
         t.includes("vamos seguir para o próximo formulário") ||
         t.includes("vamos seguir para o formul") ||
+        t.includes("você completou todas as perguntas") ||
+        t.includes("para encerrar este bloco") ||
+        t.includes("para encerrar este formulário") ||
+        t.includes("confirme textualmente que não tem mais nada") ||
+        t.includes("estamos no bloco") ||
         (t.includes("formulário") && t.includes("concluído")) ||
         t.startsWith("concluído!")
       );
@@ -535,7 +540,7 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
 
     const ehComandoDeTransicao = (texto) => {
       const t = texto.toLowerCase().replace(/[*_➡️.!?]/g, "").trim();
-      return /^(avançar|avancar|avavcar|avanar|avancr|prosseguir|seguir|seguinte|continuar|próxima etapa|proxima etapa|próximo formulário|proximo formulario|próximo bloco|proximo bloco|próximo|proximo|pode ir|ir para o próximo|ir para o proximo)$/.test(t);
+      return /^(avançar|avancar|avavcar|avanar|avancr|prosseguir|seguir|seguinte|continuar|próxima etapa|proxima etapa|próximo formulário|proximo formulario|próximo bloco|proximo bloco|próximo|proximo|pode ir|ir para o próximo|ir para o proximo|acabou|é só isso|e so isso|não tenho mais nada|nao tenho mais nada)$/.test(t);
     };
 
     const ehPedidoDeExplicacao = (texto) => {
@@ -552,6 +557,45 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
       );
     };
 
+    // Detecta se a mensagem da IA é uma nova questão do roteiro (mesmo sem aspas)
+    const detectarNovaQuestaoOficial = (textoLimpo, abaNum, jaTemRespostaNaAtual) => {
+      const t = textoLimpo.trim();
+
+      // 1. Sondagens típicas de aprofundamento NÃO são novas questões oficiais
+      const ehSondagemExplicita = /^(para que (?:possamos|eu possa|a banca possa)|poderia detalhar|pode dar um exemplo|como você fez|como foi essa situação|pode me contar|explique melhor|me conte um pouco mais|em qual situação|como funciona isso)/i.test(t);
+      if (ehSondagemExplicita && !t.includes('"') && !t.includes('“')) {
+        return false;
+      }
+
+      // 2. Tem aspas ou prefixo padrão "Sou capaz de"
+      if (t.includes('"') || t.includes('“') || /sou capaz de\b/i.test(t)) {
+        return true;
+      }
+
+      // 3. Padrões de questões oficiais dos Formulários 1, 2 e 3
+      if (abaNum === 1 && /(de onde|quem sou|como sou|estou aqui|o que eu espero|como serei|amanhã me vejo|tenho dúvidas|reconhecimento de saberes)/i.test(t)) {
+        return true;
+      }
+      if (abaNum === 2 && /(o que eu mais gosto|o que não gosto|se eu tivesse mais tempo|gasto a maior parte)/i.test(t)) {
+        return true;
+      }
+      if (abaNum === 3 && /(você participa|o que aprendi|exerço alguma|participo de modo|ajudo no diálogo|participo de questões|colaboro na defesa|assumo responsabilidades|participo de iniciativas|coordeno projetos|adapto-me|tento compreender|relaciono-me no trabalho|cumpro as regras|recorro a instituições|sou sindicalizado|trabalho em equipe)/i.test(t)) {
+        return true;
+      }
+
+      // 4. Padrões dos Formulários 5 a 8 quando a IA inicia uma nova pergunta interrogativa de situação
+      if (abaNum >= 5 && /^(?:você\s+(?:já\s+precisou|compreende\s+que|costuma|consegue|sabe\s+como|já\s+teve|percebe\s+que|identifica|conhece)|para começarmos[,:]?\s+você)/i.test(t)) {
+        return true;
+      }
+
+      // Se ainda não há nenhuma questão registrada na aba, a primeira fala da IA é a questão 1
+      if (!jaTemRespostaNaAtual) {
+        return true;
+      }
+
+      return false;
+    };
+
     for (let i = 1; i <= 8; i++) {
       if (formulariosAgrupados[i] && formulariosAgrupados[i].length > 0) {
         doc.fontSize(10).fillColor('#0057b8').text(titulosFormularios[i], { underline: true });
@@ -560,7 +604,7 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
 
         let questaoOficialAtual = "";
         let aguardandoExplicacao = false;
-        let formularioConcluidoNaConversa = false;
+        let emMensagemDeEncerramento = false;
         let indiceVideoAba = 0;
         const listaVideosAba = videosLibrasPorAba[i] || [];
 
@@ -578,46 +622,33 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
 
           if (msg.remetente === 'ia') {
             if (ehMensagemEncerramentoIA(msg.texto, textoLimpo)) {
-              if (paresQuestaoResposta.length > 0) {
-                formularioConcluidoNaConversa = true;
-              }
+              emMensagemDeEncerramento = true;
               return;
             }
 
-            const ehSondagemExplicita = /^(para que (?:possamos|eu possa) registrar|poderia detalhar|pode dar um exemplo)/i.test(textoLimpo);
+            emMensagemDeEncerramento = false;
 
-            // Detecta se a IA pediu sondagem e emendou uma nova questão oficial no mesmo turno
             const matchEmenda = textoLimpo.match(/(?:após\s+ess[ae]\s+(?:resposta|reflexão)|respondendo\s+a\s+isso)[^"]*(["“][\s\S]+["”])/i);
-
-            // Reconhece nova questão oficial mesmo quando a IA omitir as aspas ou parafrasear
-            const pareceQuestaoOficial =
-              !ehSondagemExplicita && (
-                teveAvisoAjuda ||
-                textoLimpo.includes('"') ||
-                textoLimpo.includes('“') ||
-                /sou capaz de\b/i.test(textoLimpo) ||
-                (i !== 4 && /(?:^|\n|\.\s+)(?:você\s+(?:já\s+precisou|compreende\s+que|consegue|sabe\s+como|já\s+teve|percebe\s+que|costuma)|o que eu mais gosto|o que não gosto|se eu tivesse mais tempo|gasto a maior parte|você participa de alguma|o que aprendi e conservo|exerço alguma|participo de modo|ajudo no diálogo|participo de questões|colaboro na defesa|assumo responsabilidades|participo de iniciativas|coordeno projetos|adapto-me a situações|tento compreender|relaciono-me no trabalho|cumpro as regras|recorro a instituições|sou sindicalizado|trabalho em equipe)/i.test(textoLimpo))
-              );
-
-            const ehSondagemSimples =
-              !matchEmenda &&
-              !pareceQuestaoOficial &&
-              parAtual &&
-              parAtual.respostas.length > 0;
+            const jaTemResposta = Boolean(parAtual && parAtual.respostas.length > 0);
+            const ehNovaQuestao =
+              teveAvisoAjuda ||
+              Boolean(matchEmenda) ||
+              detectarNovaQuestaoOficial(textoLimpo, i, jaTemResposta);
 
             if (aguardandoExplicacao && questaoOficialAtual) {
               aguardandoExplicacao = false;
-            } else if (ehSondagemSimples) {
-              // Mantém a mesma Questão Oficial ativa para agrupar todas as sondagens separadas por "|"
             } else if (matchEmenda) {
               questaoOficialAtual = matchEmenda[1].trim();
               parAtual = null;
-            } else {
+            } else if (ehNovaQuestao) {
               questaoOficialAtual = textoLimpo;
               parAtual = null;
             }
           } else if (msg.remetente === 'aluno') {
-            if (formularioConcluidoNaConversa || ehComandoDeTransicao(textoLimpo)) {
+            if (ehComandoDeTransicao(textoLimpo)) {
+              return;
+            }
+            if (emMensagemDeEncerramento) {
               return;
             }
             if (ehPedidoDeExplicacao(textoLimpo)) {

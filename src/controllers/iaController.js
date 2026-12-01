@@ -64,9 +64,10 @@ export const chat = async (req, res, next) => {
       }
     }
 
-    // Limpa o histórico para remover comandos manuais e tags de controle
+    // Filtra apenas mensagens da aba atual e limpa comandos manuais e tags de controle
     const mensagens = (historico || [])
-      .filter(m => !m.content.match(/^(próximo formulário|proximo formulario|próximo bloco|proximo bloco|prosseguir|ok|continuar|pode ir|avançar|avancar)$/i))
+      .filter(m => !m.aba || Number(m.aba) === abaEfetiva)
+      .filter(m => !m.content.match(/^(próximo formulário|proximo formulario|próximo bloco|proximo bloco|prosseguir|ok|continuar|pode ir|avançar|avancar|acabou)$/i))
       .map(m => ({
         role: m.role,
         content: m.content
