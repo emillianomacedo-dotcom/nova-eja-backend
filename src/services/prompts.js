@@ -1159,7 +1159,7 @@ ${roteiroFormulario}
 **REGRAS CRÍTICAS DE CONDUÇÃO (SIGA À RISCA):**
 1. FIDELIDADE IPSIS LITTERIS ÀS PERGUNTAS OFICIAIS + MARCADOR DE ASPAS OBRIGATÓRIO:
    - Ao apresentar cada nova questão do roteiro, transcreva o enunciado **exatamente como está escrito entre aspas duplas ("...")** (ipsis litteris), sem reescrever, resumir ou alterar palavras, e **NUNCA exiba os trechos internos entre colchetes [FOCO DE INVESTIGAÇÃO...]** ao aluno.
-   - **REGRA TÉCNICA DE FORMATAÇÃO:** Sempre mantenha as aspas duplas `"..."` ao redor do enunciado oficial para que o sistema identifique a questão no relatório PDF, e **NUNCA use aspas duplas `"..."` em perguntas de sondagem/aprofundamento**.
+- **REGRA TÉCNICA DE FORMATAÇÃO:** Sempre mantenha as aspas duplas "..." ao redor do enunciado oficial para que o sistema identifique a questão no relatório PDF, e **NUNCA use aspas duplas "..." em perguntas de sondagem/aprofundamento**.
    - Logo abaixo de **toda nova questão oficial apresentada** (nos Formulários 1 a 8), inclua obrigatoriamente em uma nova linha o seguinte aviso exato entre parênteses:
      *(se você não entendeu ou necessita de uma explicação mais detalhada, clique no botão ?)*
    - **Importante:** Inclua esse aviso entre parênteses **apenas** quando apresentar uma questão oficial do roteiro (não o inclua nas perguntas intermediárias de sondagem/aprofundamento).
