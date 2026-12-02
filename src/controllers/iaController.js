@@ -8,19 +8,52 @@ import {
   MATRIZ_MEDIO
 } from "../services/prompts.js";
 
-function getGeminiClient() {
-  const apiKey =
+let indiceChaveAtual = 0;
+
+function obterListaChavesGemini() {
+  const brutas =
+    process.env.GEMINI_API_KEYS ||
     process.env.GEMINI_API_KEY ||
     process.env.GOOGLE_API_KEY ||
     process.env.GOOGLE_GEMINI_API_KEY ||
-    process.env.API_KEY;
+    process.env.API_KEY ||
+    "";
 
-  if (!apiKey) {
+  const lista = brutas
+    .split(",")
+    .map(k => k.trim())
+    .filter(Boolean);
+
+  if (lista.length === 0) {
     throw new Error(
-      "Chave da API Gemini não encontrada nas variáveis de ambiente (GEMINI_API_KEY / GOOGLE_API_KEY)."
+      "Nenhuma chave encontrada nas variáveis de ambiente (GEMINI_API_KEYS / GEMINI_API_KEY)."
     );
   }
-  return new GoogleGenAI({ apiKey: apiKey.trim() });
+  return lista;
+}
+
+// Executa a chamada ao Gemini com rotação automática entre as chaves de GEMINI_API_KEYS
+async function gerarConteudoComFallback(params) {
+  const chaves = obterListaChavesGemini();
+  const total = chaves.length;
+  const inicio = indiceChaveAtual % total;
+  indiceChaveAtual = (indiceChaveAtual + 1) % total;
+
+  let ultimoErro = null;
+
+  for (let i = 0; i < total; i++) {
+    const idx = (inicio + i) % total;
+    const apiKey = chaves[idx];
+    try {
+      const ai = new GoogleGenAI({ apiKey });
+      return await ai.models.generateContent(params);
+    } catch (err) {
+      ultimoErro = err;
+      console.warn(`Falha com a chave Gemini #${idx + 1}/${total}:`, err?.message || err);
+    }
+  }
+
+  throw ultimoErro || new Error("Todas as chaves de GEMINI_API_KEYS falharam.");
 }
 
 // Mapeia quantos DHs cada habilidade possui na matriz oficial para validar matematicamente os >= 60%
@@ -143,8 +176,6 @@ export function filtrarHabilidadesAprovadas60(validacaoJson, segmento) {
 // FUNÇÃO EXPORTADA: VALIDAÇÃO INTERDISCIPLINAR FINAL (PÓS-8 FORMULÁRIOS)
 // ==========================================
 export async function executarValidacaoInterdisciplinar(formularioId) {
-  const ai = getGeminiClient();
-
   const { data: form, error: errF } = await supabase
     .from("formularios")
     .select("*")
@@ -204,7 +235,7 @@ export async function executarValidacaoInterdisciplinar(formularioId) {
     historicoConsolidado
   );
 
-  const response = await ai.models.generateContent({
+  const response = await gerarConteudoComFallback({
     model: "gemini-2.5-flash",
     contents: [
       {
@@ -269,7 +300,6 @@ export async function executarValidacaoInterdisciplinar(formularioId) {
 // ==========================================
 export async function chat(req, res, next) {
   try {
-    const ai = getGeminiClient();
     const body = req.body || {};
     const formulario_id = body.formulario_id || body.formularioId || body.id_formulario || null;
     const numAba = Number(body.aba || body.bloco || body.formulario || 1) || 1;
@@ -369,7 +399,7 @@ export async function chat(req, res, next) {
 
     const systemInstruction = getPromptSistema(segmento, numAba);
 
-    const response = await ai.models.generateContent({
+    const response = await gerarConteudoComFallback({
       model: "gemini-2.5-flash",
       contents,
       config: {
@@ -463,7 +493,6 @@ export async function validarFinal(req, res, next) {
 // ==========================================
 export async function analisar(req, res, next) {
   try {
-    const ai = getGeminiClient();
     const { texto, prompt, segmento } = req.body || {};
     const conteudo = texto || prompt;
 
@@ -471,7 +500,7 @@ export async function analisar(req, res, next) {
       return res.status(400).json({ ok: false, mensagem: "Texto para análise é obrigatório." });
     }
 
-    const response = await ai.models.generateContent({
+    const response = await gerarConteudoComFallback({
       model: "gemini-2.5-flash",
       contents: [{ role: "user", parts: [{ text: String(conteudo) }] }],
       config: {
