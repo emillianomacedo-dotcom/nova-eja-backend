@@ -10,6 +10,14 @@ import {
 
 let indiceChaveAtual = 0;
 
+// Modelos atuais em ordem de prioridade (permite sobrescrever via GEMINI_MODEL no Render)
+const MODELOS_FALLBACK = [
+  process.env.GEMINI_MODEL,
+  "gemini-3.5-flash-lite",
+  "gemini-3.5-flash",
+  "gemini-2.5-flash-lite"
+].filter(Boolean);
+
 function obterListaChavesGemini() {
   const brutas =
     process.env.GEMINI_API_KEYS ||
@@ -32,7 +40,7 @@ function obterListaChavesGemini() {
   return lista;
 }
 
-// Executa a chamada ao Gemini com rotação automática entre as chaves de GEMINI_API_KEYS
+// Executa a chamada ao Gemini com rotação de chaves e fallback de modelo
 async function gerarConteudoComFallback(params) {
   const chaves = obterListaChavesGemini();
   const total = chaves.length;
@@ -41,19 +49,29 @@ async function gerarConteudoComFallback(params) {
 
   let ultimoErro = null;
 
-  for (let i = 0; i < total; i++) {
-    const idx = (inicio + i) % total;
-    const apiKey = chaves[idx];
-    try {
-      const ai = new GoogleGenAI({ apiKey });
-      return await ai.models.generateContent(params);
-    } catch (err) {
-      ultimoErro = err;
-      console.warn(`Falha com a chave Gemini #${idx + 1}/${total}:`, err?.message || err);
+  for (const modelo of MODELOS_FALLBACK) {
+    for (let i = 0; i < total; i++) {
+      const idx = (inicio + i) % total;
+      const apiKey = chaves[idx];
+      try {
+        const ai = new GoogleGenAI({ apiKey });
+        return await ai.models.generateContent({
+          ...params,
+          model: modelo
+        });
+      } catch (err) {
+        ultimoErro = err;
+        const msg = err?.message || String(err);
+        console.warn(`Falha [modelo=${modelo}, chave=#${idx + 1}/${total}]:`, msg);
+        // Se o erro for 404 (modelo indisponível), já pula direto para o próximo modelo
+        if (msg.includes("404") || msg.includes("NOT_FOUND")) {
+          break;
+        }
+      }
     }
   }
 
-  throw ultimoErro || new Error("Todas as chaves de GEMINI_API_KEYS falharam.");
+  throw ultimoErro || new Error("Todas as chaves e modelos Gemini falharam.");
 }
 
 // Mapeia quantos DHs cada habilidade possui na matriz oficial para validar matematicamente os >= 60%
@@ -236,7 +254,6 @@ export async function executarValidacaoInterdisciplinar(formularioId) {
   );
 
   const response = await gerarConteudoComFallback({
-    model: "gemini-2.5-flash",
     contents: [
       {
         role: "user",
@@ -400,7 +417,6 @@ export async function chat(req, res, next) {
     const systemInstruction = getPromptSistema(segmento, numAba);
 
     const response = await gerarConteudoComFallback({
-      model: "gemini-2.5-flash",
       contents,
       config: {
         systemInstruction,
@@ -501,7 +517,6 @@ export async function analisar(req, res, next) {
     }
 
     const response = await gerarConteudoComFallback({
-      model: "gemini-2.5-flash",
       contents: [{ role: "user", parts: [{ text: String(conteudo) }] }],
       config: {
         systemInstruction: `Você é o avaliador pedagógico da Nova EJA SESI (${segmento || "Ensino Médio"}). Analise de forma objetiva e sem usar LaTeX.`,
