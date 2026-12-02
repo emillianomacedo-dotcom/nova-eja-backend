@@ -1,140 +1,150 @@
 // src/controllers/iaController.js
-import { chamarIA } from "../config/providers.js";
-import { getPromptSistema, getPromptValidacaoFinal } from "../services/prompts.js";
+import { GoogleGenAI } from "@google/genai";
 import { supabase } from "../config/supabase.js";
+import {
+  getPromptSistema,
+  getPromptValidacaoFinal,
+  MATRIZ_FUNDAMENTAL,
+  MATRIZ_MEDIO
+} from "../services/prompts.js";
 
-const TITULOS_FORMULARIOS = {
-  1: "Formulário 1: História de Vida",
-  2: "Formulário 2: Tempo Livre",
-  3: "Formulário 3: Atividades Sociais",
-  4: "Formulário 4: Experiência Profissional",
-  5: "Formulário 5: Linguagens",
-  6: "Formulário 6: Matemática",
-  7: "Formulário 7: Ciências da Natureza",
-  8: "Formulário 8: Ciências Humanas"
-};
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
-export const analisar = async (req, res, next) => {
-  try {
-    const { texto } = req.body;
-    if (!texto) return res.status(400).json({ ok: false, mensagem: "Texto e obrigatorio" });
+// Mapeia quantos DHs cada habilidade possui na matriz oficial para validar matematicamente os >= 60%
+function construirMapaTotalDH(matrizTexto) {
+  const mapa = {};
+  const linhas = matrizTexto.replace(/\r\n/g, "\n").split("\n");
+  let areaAtual = "";
+  let habAtual = "";
 
-    const respostaObj = await chamarIA({
-      promptSistema: `Você é o Tutor IA da Nova EJA. Analise o texto e responda de forma breve e neutra.`,
-      mensagens: [{ role: "user", content: texto }]
-    });
+  for (const linhaRaw of linhas) {
+    const linha = linhaRaw.trim();
+    if (!linha) continue;
 
-    res.json({ ok: true, resposta: respostaObj.texto });
-  } catch (error) {
-    next(error);
-  }
-};
-
-export const chat = async (req, res, next) => {
-  try {
-    const { texto, historico, aba, segmento, formulario_id } = req.body;
-
-    if (!texto) {
-      return res.status(400).json({ ok: false, mensagem: "Texto e obrigatorio" });
+    if (linha.startsWith("[") && linha.endsWith("]")) {
+      areaAtual = linha.replace(/[\[\]]/g, "").trim().toUpperCase();
+      habAtual = "";
+      continue;
     }
 
-    let abaEfetiva = Number(aba) || 1;
+    const matchH = linha.match(/^(H\d+)\s*[–-]/i);
+    if (matchH && areaAtual) {
+      habAtual = matchH[1].toUpperCase();
+      const chave = `${areaAtual}|${habAtual}`;
+      if (!mapa[chave]) mapa[chave] = new Set();
+      continue;
+    }
 
-    // TRAVA SEQUENCIAL OBRIGATÓRIA:
-    // Impede que o aluno pule para uma aba posterior (ex.: da 4 direto para a 6)
-    // se alguma aba anterior ainda não possuir nenhuma interação registrada no banco.
-    if (formulario_id && abaEfetiva > 1) {
-      const { data: msgsExistentes } = await supabase
-        .from("mensagens_chat")
-        .select("aba, remetente")
-        .eq("formulario_id", formulario_id)
-        .in("remetente", ["ia", "aluno"]);
+    const matchDH = linha.match(/^(DH\d+)\s*[–-]/i);
+    if (matchDH && areaAtual && habAtual) {
+      const chave = `${areaAtual}|${habAtual}`;
+      mapa[chave].add(matchDH[1].toUpperCase());
+    }
+  }
 
-      if (Array.isArray(msgsExistentes)) {
-        const abasComRegistro = new Set(msgsExistentes.map(m => Number(m.aba)));
-        for (let a = 1; a < abaEfetiva; a++) {
-          if (!abasComRegistro.has(a)) {
-            console.warn(
-              `[Trava Sequencial] Tentativa de acessar Formulário ${abaEfetiva} com Formulário ${a} vazio. Redirecionando para Formulário ${a}.`
-            );
-            abaEfetiva = a;
-            break;
-          }
-        }
+  const totais = {};
+  for (const [chave, setDHs] of Object.entries(mapa)) {
+    totais[chave] = setDHs.size;
+  }
+  return totais;
+}
+
+function normalizarNomeArea(areaBruta = "") {
+  const a = areaBruta
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase();
+  if (a.includes("LINGUAG")) return "LINGUAGENS";
+  if (a.includes("MATEMAT")) return "MATEMÁTICA";
+  if (a.includes("NATUREZA")) return "CIÊNCIAS DA NATUREZA";
+  if (a.includes("HUMANA")) return "CIÊNCIAS HUMANAS";
+  return areaBruta.trim().toUpperCase();
+}
+
+export function filtrarHabilidadesAprovadas60(validacaoJson, segmento) {
+  if (!validacaoJson || !Array.isArray(validacaoJson.habilidades_validadas)) {
+    return validacaoJson;
+  }
+
+  const isMedio = segmento && segmento.toLowerCase().includes("médio");
+  const matriz = isMedio ? MATRIZ_MEDIO : MATRIZ_FUNDAMENTAL;
+  const mapaTotais = construirMapaTotalDH(matriz);
+
+  const aprovadas = validacaoJson.habilidades_validadas.filter(item => {
+    if (!item || !item.codigo || !item.area) return false;
+
+    const textoItem = JSON.stringify(item).toLowerCase();
+    if (
+      textoItem.includes("não atinge") ||
+      textoItem.includes("nao atinge") ||
+      textoItem.includes("não atingiu") ||
+      textoItem.includes("nao atingiu") ||
+      textoItem.includes("não validada") ||
+      textoItem.includes("nao validada") ||
+      textoItem.includes("abaixo de")
+    ) {
+      return false;
+    }
+
+    const areaNorm = normalizarNomeArea(item.area);
+    const codNorm = String(item.codigo).trim().toUpperCase();
+    const chave = `${areaNorm}|${codNorm}`;
+
+    const dhsLista = Array.isArray(item.dhs_atingidos)
+      ? Array.from(new Set(item.dhs_atingidos.map(d => String(d).trim().toUpperCase()).filter(Boolean)))
+      : [];
+
+    const totalMatriz = mapaTotais[chave] || 0;
+
+    if (totalMatriz > 0) {
+      const atingidos = Math.min(dhsLista.length, totalMatriz);
+      const razao = atingidos / totalMatriz;
+      if (razao + 1e-9 < 0.6) {
+        return false;
       }
+      const pct = Math.round(razao * 1000) / 10;
+      item.area = areaNorm;
+      item.codigo = codNorm;
+      item.dhs_atingidos = dhsLista;
+      item.percentual_dh = `${pct}% (${atingidos}/${totalMatriz})`;
+      return true;
     }
 
-    // Filtra apenas mensagens da aba atual e limpa comandos manuais e tags de controle
-    const mensagens = (historico || [])
-      .filter(m => !m.aba || Number(m.aba) === abaEfetiva)
-      .filter(m => !m.content.match(/^(próximo formulário|proximo formulario|próximo bloco|proximo bloco|prosseguir|ok|continuar|pode ir|avançar|avancar|acabou)$/i))
-      .map(m => ({
-        role: m.role,
-        content: m.content
-          .replace(/\[MATRIZ:.*?\]/g, "")
-          .replace(/\[FIM_FORMULARIO\]/g, "")
-          .replace(/\[FIM_BLOCO\]/g, "")
-          .trim()
-      }));
-
-    // Se houve correção de aba (salto bloqueado), inicia o histórico limpo para a aba correta
-    if (abaEfetiva !== Number(aba)) {
-      mensagens.length = 0;
-      mensagens.push({
-        role: "user",
-        content: `Iniciar o Formulário ${abaEfetiva}. Apresente a saudação breve e a primeira questão oficial ipsis litteris.`
-      });
-    } else if (mensagens.length === 0) {
-      mensagens.push({ role: "user", content: texto });
+    // Fallback caso a chave não seja encontrada na matriz
+    const matchFracao = String(item.percentual_dh || "").match(/(\d+)\s*\/\s*(\d+)/);
+    if (matchFracao) {
+      const num = Number(matchFracao[1]);
+      const den = Number(matchFracao[2]);
+      if (den > 0 && num / den + 1e-9 < 0.6) return false;
     }
 
-    const promptSistema = getPromptSistema(segmento, abaEfetiva);
+    return dhsLista.length > 0;
+  });
 
-    const respostaObj = await chamarIA({
-      promptSistema: promptSistema,
-      mensagens: mensagens
-    });
-
-    const respostaIA = respostaObj.texto;
-
-    res.json({
-      ok: true,
-      resposta: respostaIA,
-      aba_efetiva: abaEfetiva,
-      habilidade_id: null
-    });
-
-  } catch (error) {
-    console.error("Erro no controller da IA:", error);
-    next(error);
-  }
-};
+  return {
+    ...validacaoJson,
+    habilidades_validadas: aprovadas
+  };
+}
 
 // ==========================================
-// EXECUTA A VALIDAÇÃO INTERDISCIPLINAR FINAL (PÓS-8 FORMULÁRIOS)
+// FUNÇÃO EXPORTADA: VALIDAÇÃO INTERDISCIPLINAR FINAL (PÓS-8 FORMULÁRIOS)
 // ==========================================
 export async function executarValidacaoInterdisciplinar(formularioId) {
-  // 1. Busca dados do formulário e do aluno
   const { data: form, error: errF } = await supabase
     .from("formularios")
     .select("*")
     .eq("id", formularioId)
     .single();
 
-  if (errF || !form) {
-    throw new Error("Formulário não encontrado para validação final.");
-  }
+  if (errF || !form) throw new Error("Formulário não encontrado para validação final.");
 
   const { data: aluno } = await supabase
     .from("alunos")
-    .select("*")
+    .select("nome_completo")
     .eq("id", form.aluno_id)
-    .maybeSingle();
+    .single();
 
-  const nomeAluno = aluno ? aluno.nome_completo : "Estudante";
-  const segmento = form.segmento || "Ensino Médio";
-
-  // 2. Busca todas as mensagens dos 8 formulários
   const { data: mensagens, error: errM } = await supabase
     .from("mensagens_chat")
     .select("*")
@@ -143,112 +153,214 @@ export async function executarValidacaoInterdisciplinar(formularioId) {
 
   if (errM) throw errM;
 
-  // 3. Organiza o histórico completo por Formulário (1 a 8), incluindo traduções de LIBRAS se houver
-  const porFormulario = {};
-  (mensagens || []).forEach(msg => {
-    if (
-      msg.remetente === "validacao_final" ||
-      msg.remetente === "auditoria_camera" ||
-      msg.remetente === "sistema_auditoria"
-    ) return;
+  const titulosFormularios = {
+    1: "Formulário 1: História da Minha Vida",
+    2: "Formulário 2: Ocupações no Tempo Livre",
+    3: "Formulário 3: Minhas Atividades Sociais",
+    4: "Formulário 4: Principais Atividades Profissionais",
+    5: "Formulário 5: Linguagens, Códigos e Suas Tecnologias",
+    6: "Formulário 6: Matemática e Suas Tecnologias",
+    7: "Formulário 7: Ciências da Natureza e Suas Tecnologias",
+    8: "Formulário 8: Ciências Humanas e Suas Tecnologias"
+  };
 
-    const num = Number(msg.aba) || 1;
-    if (!porFormulario[num]) porFormulario[num] = [];
+  let historicoConsolidado = "";
+  for (let aba = 1; aba <= 8; aba++) {
+    const msgsAba = (mensagens || []).filter(
+      m => Number(m.aba) === aba && (m.remetente === "ia" || m.remetente === "aluno")
+    );
+    if (msgsAba.length === 0) continue;
 
-    if (msg.remetente === "video_libras") {
-      try {
-        const parsed = JSON.parse(msg.texto);
-        if (parsed.traducao_interprete) {
-          porFormulario[num].push(
-            `Aluno (${nomeAluno} - Tradução LIBRAS): ${parsed.traducao_interprete}`
-          );
-        }
-      } catch (e) {}
-      return;
-    }
-
-    const textoLimpo = (msg.texto || "")
-      .replace(/\[MATRIZ:.*?\]|\[FIM_FORMULARIO\]|\[FIM_BLOCO\]/g, "")
-      .trim();
-    if (textoLimpo) {
-      const autor = msg.remetente === "ia" ? "Tutor IA" : `Aluno (${nomeAluno})`;
-      porFormulario[num].push(`${autor}: ${textoLimpo}`);
-    }
-  });
-
-  let respostasTodosFormularios = "";
-  for (let i = 1; i <= 8; i++) {
-    const titulo = TITULOS_FORMULARIOS[i] || `Formulário ${i}`;
-    respostasTodosFormularios += `\n=== ${titulo} ===\n`;
-    if (porFormulario[i] && porFormulario[i].length > 0) {
-      respostasTodosFormularios += porFormulario[i].join("\n") + "\n";
-    } else {
-      respostasTodosFormularios += "(Sem registros neste formulário)\n";
-    }
+    historicoConsolidado += `\n=== ${titulosFormularios[aba]} ===\n`;
+    msgsAba.forEach(m => {
+      const papel = m.remetente === "ia" ? "Tutor IA" : "Aluno(a)";
+      const textoLimpo = m.texto
+        .replace(/\[MATRIZ:[\s\S]*?\]|\[FIM_FORMULARIO\]|\[FIM_BLOCO\]/gi, "")
+        .replace(/\*?\([^)]*clique no botão\s*\?\)\*?/gi, "")
+        .trim();
+      if (textoLimpo) {
+        historicoConsolidado += `${papel}: ${textoLimpo}\n`;
+      }
+    });
   }
 
-  // 4. Chama a IA com o prompt de validação interdisciplinar rigorosa (60% DH)
-  const promptSistema = getPromptValidacaoFinal(segmento, nomeAluno, respostasTodosFormularios);
+  const promptValidacao = getPromptValidacaoFinal(
+    form.segmento,
+    aluno?.nome_completo || "Estudante",
+    historicoConsolidado
+  );
 
-  const respostaObj = await chamarIA({
-    promptSistema,
-    mensagens: [
+  const response = await ai.models.generateContent({
+    model: "gemini-2.5-flash",
+    contents: [
       {
         role: "user",
-        content: "Realize agora o cruzamento interdisciplinar completo dos 8 formulários aplicando rigorosamente a regra mínima de 60% dos DHs, a proibição de inferências sobre respostas vazias/genéricas, mas reconhecendo as demonstrações práticas e cotidianas explícitas do estudante equivalentes aos descritores da matriz, com rastreabilidade completa (Quem, Onde e Por quê). Retorne exclusivamente o JSON solicitado."
+        parts: [{ text: "Realize agora o cruzamento interdisciplinar rigoroso e gere o JSON de validação final contendo EXCLUSIVAMENTE as habilidades com >= 60% dos DHs." }]
       }
-    ]
+    ],
+    config: {
+      systemInstruction: promptValidacao,
+      temperature: 0.1,
+      responseMimeType: "application/json"
+    }
   });
 
-  let textoBruto = (respostaObj.texto || "").trim();
-  textoBruto = textoBruto.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/\s*```$/i, "").trim();
+  let textoJson = (response.text || "{}").trim();
+  textoJson = textoJson.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
 
-  let resultadoValidacao;
+  let resultadoValidacaoBruto;
   try {
-    resultadoValidacao = JSON.parse(textoBruto);
+    resultadoValidacaoBruto = JSON.parse(textoJson);
   } catch (e) {
-    console.warn("Falha ao parsear JSON puro da validação final, encapsulando texto:", e.message);
-    resultadoValidacao = {
-      resumo_geral: textoBruto,
+    resultadoValidacaoBruto = {
+      resumo_geral: textoJson,
       habilidades_validadas: []
     };
   }
 
-  // 5. Persiste o resultado da validação final no banco de dados
-  await supabase
+  const resultadoValidacao = filtrarHabilidadesAprovadas60(resultadoValidacaoBruto, form.segmento);
+
+  const { data: existente } = await supabase
     .from("mensagens_chat")
-    .delete()
+    .select("id")
     .eq("formulario_id", formularioId)
-    .eq("remetente", "validacao_final");
+    .eq("remetente", "validacao_final")
+    .maybeSingle();
 
-  await supabase.from("mensagens_chat").insert({
-    formulario_id: formularioId,
-    remetente: "validacao_final",
-    texto: JSON.stringify(resultadoValidacao),
-    habilidade_id: JSON.stringify(resultadoValidacao),
-    aba: 8
-  });
-
-  // Atualiza status do formulário para concluído
-  await supabase
-    .from("formularios")
-    .update({ status: "concluido" })
-    .eq("id", formularioId);
+  if (existente) {
+    await supabase
+      .from("mensagens_chat")
+      .update({ texto: JSON.stringify(resultadoValidacao) })
+      .eq("id", existente.id);
+  } else {
+    await supabase.from("mensagens_chat").insert([
+      {
+        formulario_id: formularioId,
+        aba: 8,
+        remetente: "validacao_final",
+        texto: JSON.stringify(resultadoValidacao)
+      }
+    ]);
+  }
 
   return resultadoValidacao;
 }
 
-export const validarFinal = async (req, res, next) => {
+// ==========================================
+// ROTA PRINCIPAL DO CHAT (COLETA POR FORMULÁRIO)
+// ==========================================
+export async function responderChat(req, res, next) {
   try {
-    const { formulario_id } = req.body;
-    if (!formulario_id) {
-      return res.status(400).json({ ok: false, mensagem: "formulario_id é obrigatório" });
+    const { formulario_id, aba, mensagem_aluno } = req.body;
+    const numAba = Number(aba) || 1;
+
+    if (!formulario_id || !numAba) {
+      return res.status(400).json({ ok: false, mensagem: "formulario_id e aba são obrigatórios." });
     }
 
-    const resultado = await executarValidacaoInterdisciplinar(formulario_id);
-    res.json({ ok: true, validacao: resultado });
+    const { data: form, error: errForm } = await supabase
+      .from("formularios")
+      .select("*")
+      .eq("id", formulario_id)
+      .single();
+
+    if (errForm || !form) {
+      return res.status(404).json({ ok: false, mensagem: "Formulário não encontrado." });
+    }
+
+    if (mensagem_aluno && mensagem_aluno.trim() !== "") {
+      await supabase.from("mensagens_chat").insert([
+        {
+          formulario_id,
+          aba: numAba,
+          remetente: "aluno",
+          texto: mensagem_aluno.trim()
+        }
+      ]);
+    }
+
+    const { data: historico, error: errHist } = await supabase
+      .from("mensagens_chat")
+      .select("*")
+      .eq("formulario_id", formulario_id)
+      .eq("aba", numAba)
+      .order("id", { ascending: true });
+
+    if (errHist) throw errHist;
+
+    const systemInstruction = getPromptSistema(form.segmento, numAba);
+
+    const contents = (historico || [])
+      .filter(m => m.remetente === "ia" || m.remetente === "aluno")
+      .map(msg => ({
+        role: msg.remetente === "ia" ? "model" : "user",
+        parts: [{ text: msg.texto }]
+      }));
+
+    if (contents.length === 0) {
+      contents.push({
+        role: "user",
+        parts: [
+          {
+            text: `Olá, estou pronto para iniciar o Formulário ${numAba}. Apresente apenas a primeira pergunta oficial deste formulário ipsis litteris.`
+          }
+        ]
+      });
+    }
+
+    const response = await ai.models.generateContent({
+      model: "gemini-2.5-flash",
+      contents,
+      config: {
+        systemInstruction,
+        temperature: 0.25
+      }
+    });
+
+    const textoRespostaIA = response.text || "Desculpe, não consegui processar sua resposta. Pode repetir?";
+
+    const fimFormulario =
+      textoRespostaIA.includes("[FIM_FORMULARIO]") || textoRespostaIA.includes("[FIM_BLOCO]");
+
+    const textoLimpoParaSalvar = textoRespostaIA
+      .replace(/\[MATRIZ:[\s\S]*?\]/gi, "")
+      .trim();
+
+    await supabase.from("mensagens_chat").insert([
+      {
+        formulario_id,
+        aba: numAba,
+        remetente: "ia",
+        texto: textoLimpoParaSalvar
+      }
+    ]);
+
+    let validacaoFinal = null;
+    if (fimFormulario && numAba === 8) {
+      await supabase
+        .from("formularios")
+        .update({ status: "concluido" })
+        .eq("id", formulario_id);
+
+      try {
+        validacaoFinal = await executarValidacaoInterdisciplinar(formulario_id);
+      } catch (errVal) {
+        console.error("Erro na validação interdisciplinar final:", errVal);
+      }
+    }
+
+    const textoParaTela = textoLimpoParaSalvar
+      .replace(/\[FIM_FORMULARIO\]|\[FIM_BLOCO\]/gi, "")
+      .trim();
+
+    res.json({
+      ok: true,
+      resposta: textoParaTela,
+      fim_bloco: fimFormulario,
+      fim_formulario: fimFormulario,
+      validacao_final: validacaoFinal
+    });
   } catch (error) {
-    console.error("Erro na validação interdisciplinar final:", error);
     next(error);
   }
-};
+}

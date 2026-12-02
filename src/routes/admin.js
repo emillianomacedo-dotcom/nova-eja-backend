@@ -2,12 +2,48 @@
 import { Router } from "express";
 import { supabase } from "../config/supabase.js";
 import { MATRIZ_FUNDAMENTAL, MATRIZ_MEDIO } from "../services/prompts.js";
-import { executarValidacaoInterdisciplinar } from "../controllers/iaController.js";
+import {
+  executarValidacaoInterdisciplinar,
+  filtrarHabilidadesAprovadas60
+} from "../controllers/iaController.js";
 import PDFDocument from "pdfkit";
 import fs from "fs";
 import path from "path";
 
 const router = Router();
+
+// Converte fórmulas LaTeX e ruídos de codificação em texto limpo e legível para PDFKit
+function limparFormatacaoParaPDF(texto = "") {
+  return String(texto)
+    // Remove blocos de metadados internos
+    .replace(/\[MATRIZ:[\s\S]*?\]|\[FIM_FORMULARIO\]|\[FIM_BLOCO\]/gi, "")
+    .replace(/^[^\n"]*"\}\}\]\s*/g, "")
+    .replace(/\*?\([^)]*clique no botão\s*\?\)\*?/gi, "")
+    // Remove ruídos específicos de codificação/OCR
+    .replace(/\$0=[bp]\$/gi, "")
+    .replace(/TMR\s+[^\n:]+:\s*/gi, "")
+    .replace(/\$TMR>[^$]+\$/gi, "")
+    // Converte LaTeX comum para símbolos Unicode limpos
+    .replace(/\\text\{([^}]*)\}/g, "$1")
+    .replace(/\\mathbf\{([^}]*)\}/g, "$1")
+    .replace(/\\sqrt\{([^}]*)\}/g, "√$1")
+    .replace(/\^\{2\}|\^2/g, "²")
+    .replace(/\^\{3\}|\^3/g, "³")
+    .replace(/\^\{\\circ\}|\^\\circ/g, "°")
+    .replace(/\\times/g, "×")
+    .replace(/\\div/g, "÷")
+    .replace(/\\approx/g, "≈")
+    .replace(/R\\\$/g, "R$")
+    .replace(/\\\(|\\\)|\\\[|\\\]/g, "")
+    .replace(/\$([^$]+)\$/g, "$1")
+    .replace(/\*\*/g, "")
+    // Limpa comandos isolados anexados ao fim/meio de respostas do aluno
+    .replace(/\s*\|\s*(?:pode\s+finalizar|finalizar|j[áa]\s+respondi)\s*$/i, "")
+    .replace(/^(?:finalizar|pode\s+finalizar)\s*\|\s*/i, "")
+    .replace(/\s+(?:pode\s+finalizar|finalizar)\s*$/i, "")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+}
 
 // Função auxiliar: busca o formulário mais recente do aluno que realmente possui mensagens gravadas
 async function buscarFormularioPrincipalDoAluno(alunoId) {
@@ -163,11 +199,7 @@ router.get("/alunos/:id/relatorio", async (req, res, next) => {
       )
       .map(m => ({
         ...m,
-        texto: m.texto
-          .replace(/\[MATRIZ:[\s\S]*?\]/gi, "")
-          .replace(/^[^\n"]*"\}\}\]\s*/g, "")
-          .replace(/\*?\([^)]*clique no botão\s*\?\)\*?/gi, "")
-          .trim()
+        texto: limparFormatacaoParaPDF(m.texto)
       }));
 
     res.json({ ok: true, mensagens: mensagensFiltradas, formulario: form, matriz: matriz });
@@ -217,11 +249,7 @@ router.get("/alunos/:id/videos-libras", async (req, res, next) => {
             anterior.formulario_id === r.formulario_id &&
             Number(anterior.aba) === Number(r.aba)
           ) {
-            perguntaIA = anterior.texto
-              .replace(/\[MATRIZ:[\s\S]*?\]|\[FIM_FORMULARIO\]|\[FIM_BLOCO\]/gi, "")
-              .replace(/^[^\n"]*"\}\}\]\s*/g, "")
-              .replace(/\*?\([^)]*clique no botão\s*\?\)\*?/gi, "")
-              .trim();
+            perguntaIA = limparFormatacaoParaPDF(anterior.texto);
             break;
           }
         }
@@ -349,7 +377,8 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
 
     if (registroValidacao) {
       try {
-        validacaoFinal = JSON.parse(registroValidacao.texto);
+        const parsedVal = JSON.parse(registroValidacao.texto);
+        validacaoFinal = filtrarHabilidadesAprovadas60(parsedVal, form.segmento);
       } catch (e) {}
     } else if (mensagensConversa.length > 0) {
       try {
@@ -408,25 +437,26 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
     doc.addPage();
 
     // --- PÁGINA 2: PARECER INTERDISCIPLINAR FINAL (REGRA DOS 60% DE DH) ---
-    doc.fillColor('black').fontSize(12).text('Relatório de Reconhecimento de Saberes', { align: 'center' });
+    doc.x = 50;
+    doc.fillColor('black').fontSize(12).text('Relatório de Reconhecimento de Saberes', { align: 'center', width: 495 });
     doc.moveDown();
-    doc.fontSize(10).text(`Nome: ${aluno.nome_completo}`);
-    doc.text(`CPF: ${aluno.cpf}`);
-    doc.text(`Turma: ${form.turma || "Não informada"}`);
-    doc.text(`Etapa: ${form.segmento}`);
+    doc.fontSize(10).text(`Nome: ${aluno.nome_completo}`, 50, doc.y, { width: 495 });
+    doc.text(`CPF: ${aluno.cpf}`, 50, doc.y, { width: 495 });
+    doc.text(`Turma: ${form.turma || "Não informada"}`, 50, doc.y, { width: 495 });
+    doc.text(`Etapa: ${form.segmento}`, 50, doc.y, { width: 495 });
     if (aluno.tipo_deficiencia && aluno.tipo_deficiencia !== "Nenhuma") {
-      doc.text(`Acessibilidade / PcD: ${aluno.tipo_deficiencia}`);
+      doc.text(`Acessibilidade / PcD: ${aluno.tipo_deficiencia}`, 50, doc.y, { width: 495 });
     }
-    doc.text(`Status: ${form.status === "concluido" ? "Concluído" : "Em andamento"}`);
+    doc.text(`Status: ${form.status === "concluido" ? "Concluído" : "Em andamento"}`, 50, doc.y, { width: 495 });
     doc.moveDown();
 
-    doc.fontSize(11).fillColor('#0057b8').text('Validação Interdisciplinar Final (Critério Mínimo: 60% dos DHs):', { underline: true });
+    doc.fontSize(11).fillColor('#0057b8').text('Validação Interdisciplinar Final (Critério Mínimo: 60% dos DHs):', 50, doc.y, { underline: true, width: 495 });
     doc.moveDown(0.5);
     doc.fillColor('black');
 
     if (validacaoFinal) {
       if (validacaoFinal.resumo_geral) {
-        doc.fontSize(10).text(`Parecer Técnico: ${validacaoFinal.resumo_geral}`);
+        doc.fontSize(10).text(`Parecer Técnico: ${limparFormatacaoParaPDF(validacaoFinal.resumo_geral)}`, 50, doc.y, { width: 495 });
         doc.moveDown();
       }
 
@@ -436,34 +466,50 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
 
       if (habsValidadas.length > 0) {
         habsValidadas.forEach((h, idx) => {
-          doc.fontSize(10).fillColor('#0057b8').text(
+          if (doc.y > doc.page.height - 130) {
+            doc.addPage();
+          }
+
+          const tituloHab = limparFormatacaoParaPDF(
             `${idx + 1}. Área: ${h.area} | Habilidade: ${h.codigo}${h.descricao_habilidade ? ` – ${h.descricao_habilidade}` : ""}`
           );
+
+          doc.fontSize(10).fillColor('#0057b8').text(tituloHab, 50, doc.y, { width: 495 });
+          doc.moveDown(0.2);
           doc.fillColor('black').fontSize(9.5);
+
           if (h.dhs_atingidos || h.percentual_dh) {
             const listaDH = Array.isArray(h.dhs_atingidos) ? h.dhs_atingidos.join(", ") : (h.dhs_atingidos || "");
-            doc.text(`• DHs Comprovados: ${listaDH} ${h.percentual_dh ? `(${h.percentual_dh})` : ""}`);
+            const linhaDH = limparFormatacaoParaPDF(
+              `• DHs Comprovados: ${listaDH}${h.percentual_dh ? ` (${h.percentual_dh})` : ""}`
+            );
+            doc.text(linhaDH, 50, doc.y, { width: 495 });
           }
-          doc.text(`• Quem: ${h.quem || aluno.nome_completo}`);
-          doc.text(`• Onde (Evidência Literal): ${h.onde || "Não especificado"}`);
-          doc.text(`• Por quê (Justificativa Técnica): ${h.porque || "Não especificado"}`);
+
+          doc.text(`• Quem: ${limparFormatacaoParaPDF(h.quem || aluno.nome_completo)}`, 50, doc.y, { width: 495 });
+          doc.text(`• Onde (Evidência Literal): ${limparFormatacaoParaPDF(h.onde || "Não especificado")}`, 50, doc.y, { width: 495 });
+          doc.text(`• Por quê (Justificativa Técnica): ${limparFormatacaoParaPDF(h.porque || "Não especificado")}`, 50, doc.y, { width: 495 });
           doc.moveDown(0.7);
         });
       } else {
         doc.fontSize(10).fillColor('#555').text(
-          'Nenhuma habilidade atingiu o critério mínimo obrigatório de 60% dos Detalhamentos de Habilidade (DH) com evidência textual explícita nos 8 formulários.'
+          'Nenhuma habilidade atingiu o critério mínimo obrigatório de 60% dos Detalhamentos de Habilidade (DH) com evidência textual explícita nos 8 formulários.',
+          50,
+          doc.y,
+          { width: 495 }
         );
         doc.fillColor('black');
       }
     } else {
-      doc.fontSize(10).fillColor('#555').text('Validação final ainda não processada.');
+      doc.fontSize(10).fillColor('#555').text('Validação final ainda não processada.', 50, doc.y, { width: 495 });
       doc.fillColor('black');
     }
 
     doc.addPage();
 
     // --- RELATOS POR FORMULÁRIO (Fonte 10, Vínculo à Questão Oficial e Checkboxes) ---
-    doc.fontSize(11).fillColor('#0057b8').text('Relatos de Experiência por Formulário:', { underline: true });
+    doc.x = 50;
+    doc.fontSize(11).fillColor('#0057b8').text('Relatos de Experiência por Formulário:', 50, doc.y, { underline: true, width: 495 });
     doc.fillColor('black');
     doc.moveDown();
 
@@ -543,7 +589,7 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
 
     const ehComandoDeTransicao = (texto) => {
       const t = texto.toLowerCase().replace(/[*_➡️.!?]/g, "").trim();
-      return /^(avançar|avancar|avavcar|avanar|avancr|prosseguir|seguir|seguinte|continuar|próxima etapa|proxima etapa|próximo formulário|proximo formulario|próximo bloco|proximo bloco|próximo|proximo|pode ir|ir para o próximo|ir para o proximo|podemos prosseguir|pode prosseguir|podemos encerra|podemos encerrar|acabou|é só isso|e so isso|não tenho mais nada|nao tenho mais nada)$/.test(t);
+      return /^(avançar|avancar|avavcar|avanar|avancr|prosseguir|seguir|seguinte|continuar|próxima etapa|proxima etapa|próximo formulário|proximo formulario|próximo bloco|proximo bloco|próximo|proximo|pode ir|ir para o próximo|ir para o proximo|podemos prosseguir|pode prosseguir|podemos encerra|podemos encerrar|acabou|é só isso|e so isso|não tenho mais nada|nao tenho mais nada|pode finalizar|finalizar|já respondi|ja respondi)$/.test(t);
     };
 
     const ehPedidoDeExplicacao = (texto) => {
@@ -560,22 +606,18 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
       );
     };
 
-    // Detecta se a mensagem da IA é uma nova questão do roteiro (mesmo sem aspas)
     const detectarNovaQuestaoOficial = (textoLimpo, abaNum, jaTemRespostaNaAtual) => {
       const t = textoLimpo.trim();
 
-      // 1. Sondagens típicas de aprofundamento NÃO são novas questões oficiais
       const ehSondagemExplicita = /^(para que (?:possamos|eu possa|a banca possa)|poderia detalhar|pode dar um exemplo|como você fez|como foi essa situação|pode me contar|explique melhor|me conte um pouco mais|em qual situação|como funciona isso|pode ser qualquer uma|por exemplo[,:]?\s+na nossa|que bom!|entendi\.|compreendo\.)/i.test(t);
       if (ehSondagemExplicita && !t.includes('"') && !t.includes('“')) {
         return false;
       }
 
-      // 2. Tem aspas ou prefixo padrão "Sou capaz de"
       if (t.includes('"') || t.includes('“') || /sou capaz de\b/i.test(t)) {
         return true;
       }
 
-      // 3. Padrões de questões dos Formulários 1, 2, 3 e 4 (1ª e 2ª pessoas)
       if (
         abaNum === 1 &&
         /(de onde|quem sou|quem é você|como sou|como você se|estou aqui|trouxe você até aqui|o que eu espero|o que você espera|como serei|amanhã me vejo|no futuro|tenho dúvidas|alguma dúvida|reconhecimento de saberes)/i.test(t)
@@ -599,12 +641,11 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
 
       if (
         abaNum === 4 &&
-        /(tem experiência profissional|onde você já trabalhou|data de entrada|profissão|empresa|atividades realizadas|rotina|principais tarefas|satisfação|satisfeito|insatisfação|insatisfeito|o que aprendeu|conserva até hoje|mais algum registro|outra experiência)/i.test(t)
+        /(tem experiência profissional|onde você já trabalhou|data de entrada|data de admissão|profissão|empresa|atividades realizadas|rotina|principais tarefas|satisfação|satisfeito|insatisfação|insatisfeito|o que aprendeu|conserva até hoje|mais algum registro|outra experiência)/i.test(t)
       ) {
         return true;
       }
 
-      // 4. Padrões dos Formulários 5 a 8 quando a IA inicia qualquer nova pergunta do roteiro
       if (
         abaNum >= 5 &&
         /^(?:para começarmos[,:]?\s+)?você\s+(?:já\s+|costuma\s+|compreende|consegue|sabe\s+como|percebe|identifica|conhece|apoia|relaciona|demonstra|entende|avalia|descreve|associa|explica|diferencia|reconhece|localiza)/i.test(t)
@@ -612,7 +653,6 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
         return true;
       }
 
-      // Se ainda não há nenhuma questão registrada na aba, a primeira fala da IA é a questão 1
       if (!jaTemRespostaNaAtual) {
         return true;
       }
@@ -622,7 +662,7 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
 
     for (let i = 1; i <= 8; i++) {
       if (formulariosAgrupados[i] && formulariosAgrupados[i].length > 0) {
-        doc.fontSize(10).fillColor('#0057b8').text(titulosFormularios[i], { underline: true });
+        doc.fontSize(10).fillColor('#0057b8').text(titulosFormularios[i], 50, doc.y, { underline: true, width: 495 });
         doc.fillColor('black');
         doc.moveDown(0.5);
 
@@ -638,11 +678,7 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
         formulariosAgrupados[i].forEach(msg => {
           const teveAvisoAjuda = /\([^)]*clique no botão\s*\?\)/i.test(msg.texto);
 
-          const textoLimpo = msg.texto
-            .replace(/\[MATRIZ:[\s\S]*?\]|\[FIM_FORMULARIO\]|\[FIM_BLOCO\]/gi, "")
-            .replace(/^[^\n"]*"\}\}\]\s*/g, "")
-            .replace(/\*?\([^)]*clique no botão\s*\?\)\*?/gi, "")
-            .trim();
+          const textoLimpo = limparFormatacaoParaPDF(msg.texto);
           if (!textoLimpo) return;
 
           if (msg.remetente === 'ia') {
@@ -686,7 +722,7 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
               const videoInfo = listaVideosAba[indiceVideoAba] || null;
               indiceVideoAba++;
               if (videoInfo && videoInfo.traducao_interprete) {
-                textoRespostaFormatado = `(Resposta em LIBRAS — Tradução por ${videoInfo.nome_interprete || "Intérprete"}): ${videoInfo.traducao_interprete}`;
+                textoRespostaFormatado = `(Resposta em LIBRAS — Tradução por ${videoInfo.nome_interprete || "Intérprete"}): ${limparFormatacaoParaPDF(videoInfo.traducao_interprete)}`;
               } else {
                 textoRespostaFormatado = `${textoLimpo} (Aguardando tradução escrita do Intérprete de LIBRAS no painel)`;
               }
@@ -706,15 +742,15 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
 
         paresQuestaoResposta.forEach(par => {
           if (par.questao) {
-            doc.fontSize(10).fillColor('#0057b8').text(`Questão Oficial: ${par.questao}`);
+            doc.fontSize(10).fillColor('#0057b8').text(`Questão Oficial: ${par.questao}`, 50, doc.y, { width: 495 });
           }
-          doc.fontSize(10).fillColor('black').text(`Resposta do Aluno: ${par.respostas.join(" | ")}`);
+          doc.fontSize(10).fillColor('black').text(`Resposta do Aluno: ${par.respostas.join(" | ")}`, 50, doc.y, { width: 495 });
           doc.moveDown(0.5);
         });
         doc.moveDown();
 
         if (i >= 5) {
-          doc.fontSize(10).text('Validação do Professor:', { underline: true });
+          doc.fontSize(10).text('Validação do Professor:', 50, doc.y, { underline: true, width: 495 });
           doc.moveDown(0.5);
 
           let areaNome = "";
@@ -727,7 +763,7 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
 
           if (competencias.length > 0) {
             competencias.forEach(comp => {
-              doc.fontSize(10).text(comp.titulo, { underline: true });
+              doc.fontSize(10).text(comp.titulo, 50, doc.y, { underline: true, width: 495 });
               doc.moveDown(0.3);
 
               comp.habilidades.forEach(hab => {
@@ -738,7 +774,7 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
                 const checkboxY = doc.y + 1;
 
                 doc.rect(checkboxX, checkboxY, 9, 9).stroke();
-                doc.fontSize(10).text(hab, checkboxX + 16, doc.y, { width: 495 });
+                doc.fontSize(10).text(hab, checkboxX + 16, doc.y, { width: 479 });
                 doc.x = 50;
                 doc.moveDown(0.4);
               });
@@ -757,7 +793,7 @@ router.get("/alunos/:id/relatorio.pdf", async (req, res, next) => {
                   const checkboxY = doc.y;
 
                   doc.rect(checkboxX, checkboxY, 10, 10).stroke();
-                  doc.fontSize(10).text(`  ${hab}`, checkboxX + 15, checkboxY - 2, { width: 500 });
+                  doc.fontSize(10).text(`  ${hab}`, checkboxX + 15, checkboxY - 2, { width: 480 });
                   doc.moveDown(0.8);
                 });
               } else {
