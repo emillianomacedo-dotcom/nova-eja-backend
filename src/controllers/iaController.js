@@ -8,7 +8,20 @@ import {
   MATRIZ_MEDIO
 } from "../services/prompts.js";
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+function getGeminiClient() {
+  const apiKey =
+    process.env.GEMINI_API_KEY ||
+    process.env.GOOGLE_API_KEY ||
+    process.env.GOOGLE_GEMINI_API_KEY ||
+    process.env.API_KEY;
+
+  if (!apiKey) {
+    throw new Error(
+      "Chave da API Gemini não encontrada nas variáveis de ambiente (GEMINI_API_KEY / GOOGLE_API_KEY)."
+    );
+  }
+  return new GoogleGenAI({ apiKey: apiKey.trim() });
+}
 
 // Mapeia quantos DHs cada habilidade possui na matriz oficial para validar matematicamente os >= 60%
 function construirMapaTotalDH(matrizTexto) {
@@ -130,6 +143,8 @@ export function filtrarHabilidadesAprovadas60(validacaoJson, segmento) {
 // FUNÇÃO EXPORTADA: VALIDAÇÃO INTERDISCIPLINAR FINAL (PÓS-8 FORMULÁRIOS)
 // ==========================================
 export async function executarValidacaoInterdisciplinar(formularioId) {
+  const ai = getGeminiClient();
+
   const { data: form, error: errF } = await supabase
     .from("formularios")
     .select("*")
@@ -194,7 +209,11 @@ export async function executarValidacaoInterdisciplinar(formularioId) {
     contents: [
       {
         role: "user",
-        parts: [{ text: "Realize agora o cruzamento interdisciplinar rigoroso e gere o JSON de validação final contendo EXCLUSIVAMENTE as habilidades com >= 60% dos DHs." }]
+        parts: [
+          {
+            text: "Realize agora o cruzamento interdisciplinar rigoroso e gere o JSON de validação final contendo EXCLUSIVAMENTE as habilidades com >= 60% dos DHs."
+          }
+        ]
       }
     ],
     config: {
@@ -250,6 +269,7 @@ export async function executarValidacaoInterdisciplinar(formularioId) {
 // ==========================================
 export async function chat(req, res, next) {
   try {
+    const ai = getGeminiClient();
     const body = req.body || {};
     const formulario_id = body.formulario_id || body.formularioId || body.id_formulario || null;
     const numAba = Number(body.aba || body.bloco || body.formulario || 1) || 1;
@@ -315,7 +335,8 @@ export async function chat(req, res, next) {
         .filter(m => m && (m.texto || m.text || m.content))
         .map(m => {
           const roleRaw = (m.role || m.remetente || "user").toLowerCase();
-          const role = roleRaw === "ia" || roleRaw === "model" || roleRaw === "assistant" ? "model" : "user";
+          const role =
+            roleRaw === "ia" || roleRaw === "model" || roleRaw === "assistant" ? "model" : "user";
           const txt = m.texto || m.text || m.content;
           return { role, parts: [{ text: String(txt) }] };
         });
@@ -442,6 +463,7 @@ export async function validarFinal(req, res, next) {
 // ==========================================
 export async function analisar(req, res, next) {
   try {
+    const ai = getGeminiClient();
     const { texto, prompt, segmento } = req.body || {};
     const conteudo = texto || prompt;
 
