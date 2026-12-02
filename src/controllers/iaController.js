@@ -247,12 +247,13 @@ export async function executarValidacaoInterdisciplinar(formularioId) {
 }
 
 // ==========================================
-// ROTA PRINCIPAL DO CHAT (COLETA POR FORMULÁRIO)
+// ROTA: CHAT PRINCIPAL (COLETA POR FORMULÁRIO)
 // ==========================================
-export async function responderChat(req, res, next) {
+export async function chat(req, res, next) {
   try {
-    const { formulario_id, aba, mensagem_aluno } = req.body;
-    const numAba = Number(aba) || 1;
+    const formulario_id = req.body.formulario_id || req.body.formularioId;
+    const numAba = Number(req.body.aba) || 1;
+    const mensagem_aluno = req.body.mensagem_aluno ?? req.body.mensagem ?? req.body.texto ?? "";
 
     if (!formulario_id || !numAba) {
       return res.status(400).json({ ok: false, mensagem: "formulario_id e aba são obrigatórios." });
@@ -268,13 +269,13 @@ export async function responderChat(req, res, next) {
       return res.status(404).json({ ok: false, mensagem: "Formulário não encontrado." });
     }
 
-    if (mensagem_aluno && mensagem_aluno.trim() !== "") {
+    if (mensagem_aluno && String(mensagem_aluno).trim() !== "") {
       await supabase.from("mensagens_chat").insert([
         {
           formulario_id,
           aba: numAba,
           remetente: "aluno",
-          texto: mensagem_aluno.trim()
+          texto: String(mensagem_aluno).trim()
         }
       ]);
     }
@@ -364,3 +365,55 @@ export async function responderChat(req, res, next) {
     next(error);
   }
 }
+
+// ==========================================
+// ROTA: VALIDAÇÃO FINAL MANUAL / REPROCESSAMENTO
+// ==========================================
+export async function validarFinal(req, res, next) {
+  try {
+    const formulario_id =
+      req.body?.formulario_id ||
+      req.body?.formularioId ||
+      req.params?.formularioId ||
+      req.params?.id;
+
+    if (!formulario_id) {
+      return res.status(400).json({ ok: false, mensagem: "formulario_id é obrigatório." });
+    }
+
+    const validacao = await executarValidacaoInterdisciplinar(formulario_id);
+    res.json({ ok: true, validacao });
+  } catch (error) {
+    next(error);
+  }
+}
+
+// ==========================================
+// ROTA: ANÁLISE AVULSA DE TEXTO / RELATO
+// ==========================================
+export async function analisar(req, res, next) {
+  try {
+    const { texto, prompt, segmento } = req.body || {};
+    const conteudo = texto || prompt;
+
+    if (!conteudo) {
+      return res.status(400).json({ ok: false, mensagem: "Texto para análise é obrigatório." });
+    }
+
+    const response = await ai.models.generateContent({
+      model: "gemini-2.5-flash",
+      contents: [{ role: "user", parts: [{ text: String(conteudo) }] }],
+      config: {
+        systemInstruction: `Você é o avaliador pedagógico da Nova EJA SESI (${segmento || "Ensino Médio"}). Analise de forma objetiva e sem usar LaTeX.`,
+        temperature: 0.2
+      }
+    });
+
+    res.json({ ok: true, resultado: response.text || "" });
+  } catch (error) {
+    next(error);
+  }
+}
+
+// Alias de compatibilidade
+export const responderChat = chat;
