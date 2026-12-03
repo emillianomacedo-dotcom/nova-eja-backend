@@ -63,7 +63,6 @@ async function gerarConteudoComFallback(params) {
         ultimoErro = err;
         const msg = err?.message || String(err);
         console.warn(`Falha [modelo=${modelo}, chave=#${idx + 1}/${total}]:`, msg);
-        // Se o erro for 404 (modelo indisponível), já pula direto para o próximo modelo
         if (msg.includes("404") || msg.includes("NOT_FOUND")) {
           break;
         }
@@ -72,6 +71,18 @@ async function gerarConteudoComFallback(params) {
   }
 
   throw ultimoErro || new Error("Todas as chaves e modelos Gemini falharam.");
+}
+
+// Verifica se o aluno digitou comando para avançar de formulário
+function ehComandoAvancar(texto = "") {
+  const limpo = String(texto)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[!?.]+$/g, "")
+    .trim()
+    .toLowerCase();
+
+  return ["avancar", "proximo", "proxima", "continuar", "seguir", "sim avancar"].includes(limpo);
 }
 
 // Mapeia quantos DHs cada habilidade possui na matriz oficial para validar matematicamente os >= 60%
@@ -313,13 +324,13 @@ export async function executarValidacaoInterdisciplinar(formularioId) {
 }
 
 // ==========================================
-// ROTA: CHAT PRINCIPAL (BLINDADO CONTRA QUALQUER FORMATO DO FRONTEND)
+// ROTA: CHAT PRINCIPAL (COM AVANÇO AUTOMÁTICO AO DIGITAR "AVANÇAR")
 // ==========================================
 export async function chat(req, res, next) {
   try {
     const body = req.body || {};
     const formulario_id = body.formulario_id || body.formularioId || body.id_formulario || null;
-    const numAba = Number(body.aba || body.bloco || body.formulario || 1) || 1;
+    let numAba = Number(body.aba || body.bloco || body.formulario || 1) || 1;
     const mensagem_aluno =
       body.mensagem_aluno ??
       body.mensagemAluno ??
@@ -329,24 +340,64 @@ export async function chat(req, res, next) {
       "";
 
     let segmento = body.segmento || "Ensino Médio";
-    let contents = [];
+    let form = null;
 
     if (formulario_id) {
-      const { data: form, error: errForm } = await supabase
+      const { data: formDb, error: errForm } = await supabase
         .from("formularios")
         .select("*")
         .eq("id", formulario_id)
         .maybeSingle();
 
-      if (errForm) {
-        console.error("Erro ao buscar formulário:", errForm);
+      if (errForm) console.error("Erro ao buscar formulário:", errForm);
+      if (formDb) {
+        form = formDb;
+        if (formDb.segmento) segmento = formDb.segmento;
       }
+    }
 
-      if (form && form.segmento) {
-        segmento = form.segmento;
+    // Verifica se a aba enviada já foi encerrada anteriormente ou se o aluno digitou "Avançar"
+    let avancouDeAba = false;
+    if (formulario_id && numAba < 8) {
+      const { data: ultimasMsgsAba } = await supabase
+        .from("mensagens_chat")
+        .select("*")
+        .eq("formulario_id", formulario_id)
+        .eq("aba", numAba)
+        .order("id", { ascending: false })
+        .limit(3);
+
+      const abaJaEncerrada = (ultimasMsgsAba || []).some(
+        m =>
+          m.remetente === "ia" &&
+          (String(m.texto).includes("[FIM_FORMULARIO]") || String(m.texto).includes("[FIM_BLOCO]"))
+      );
+
+      if (abaJaEncerrada || ehComandoAvancar(mensagem_aluno)) {
+        numAba = numAba + 1;
+        avancouDeAba = true;
+
+        // Atualiza a aba atual na tabela formularios (caso a coluna exista)
+        if (form) {
+          const patchForm = {};
+          if ("aba_atual" in form) patchForm.aba_atual = numAba;
+          if ("etapa_atual" in form) patchForm.etapa_atual = numAba;
+          if ("formulario_atual" in form) patchForm.formulario_atual = numAba;
+          if (Object.keys(patchForm).length > 0) {
+            await supabase.from("formularios").update(patchForm).eq("id", formulario_id);
+          }
+        }
       }
+    } else if (!formulario_id && ehComandoAvancar(mensagem_aluno) && numAba < 8) {
+      numAba = numAba + 1;
+      avancouDeAba = true;
+    }
 
-      if (mensagem_aluno && String(mensagem_aluno).trim() !== "") {
+    let contents = [];
+
+    if (formulario_id) {
+      // Só salva a mensagem do aluno se NÃO for apenas o comando "Avançar" de transição
+      if (mensagem_aluno && String(mensagem_aluno).trim() !== "" && !avancouDeAba) {
         const { error: errInsAluno } = await supabase.from("mensagens_chat").insert([
           {
             formulario_id,
@@ -377,7 +428,12 @@ export async function chat(req, res, next) {
       }
     }
 
-    if (contents.length === 0 && Array.isArray(body.historico) && body.historico.length > 0) {
+    if (
+      contents.length === 0 &&
+      !avancouDeAba &&
+      Array.isArray(body.historico) &&
+      body.historico.length > 0
+    ) {
       contents = body.historico
         .filter(m => m && (m.texto || m.text || m.content))
         .map(m => {
@@ -389,13 +445,19 @@ export async function chat(req, res, next) {
         });
     }
 
-    if (contents.length === 0 && mensagem_aluno && String(mensagem_aluno).trim() !== "") {
+    if (
+      contents.length === 0 &&
+      !avancouDeAba &&
+      mensagem_aluno &&
+      String(mensagem_aluno).trim() !== ""
+    ) {
       contents.push({
         role: "user",
         parts: [{ text: String(mensagem_aluno).trim() }]
       });
     }
 
+    // Abertura do formulário (inicial ou logo após o aluno digitar "Avançar")
     if (contents.length === 0) {
       contents.push({
         role: "user",
@@ -444,6 +506,18 @@ export async function chat(req, res, next) {
         }
       ]);
       if (errInsIA) console.error("Erro ao salvar msg IA:", errInsIA);
+
+      // Se o formulário acabou de encerrar e ainda não é o 8, já registra o avanço de aba no banco
+      if (fimFormulario && numAba < 8 && form) {
+        const proximaAba = numAba + 1;
+        const patchForm = {};
+        if ("aba_atual" in form) patchForm.aba_atual = proximaAba;
+        if ("etapa_atual" in form) patchForm.etapa_atual = proximaAba;
+        if ("formulario_atual" in form) patchForm.formulario_atual = proximaAba;
+        if (Object.keys(patchForm).length > 0) {
+          await supabase.from("formularios").update(patchForm).eq("id", formulario_id);
+        }
+      }
     }
 
     let validacaoFinal = null;
@@ -468,6 +542,9 @@ export async function chat(req, res, next) {
       ok: true,
       resposta: textoParaTela,
       texto: textoParaTela,
+      aba: numAba,
+      aba_atual: numAba,
+      avancou_aba: avancouDeAba,
       fim_bloco: fimFormulario,
       fim_formulario: fimFormulario,
       validacao_final: validacaoFinal
